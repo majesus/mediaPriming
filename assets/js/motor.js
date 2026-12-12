@@ -1,0 +1,347 @@
+/* mediaPriming · motor puro (sin DOM): configuración, generación de ensayos, puntuación y CSV.
+   Referencia: McNulty, Olson, Meltzer & Shaffer (2013), Science 342, 1119-1120, con el
+   procedimiento detallado en McNulty, Baker & Olson (2014) y Hicks et al. (2016). */
+(function (root) {
+  "use strict";
+
+  const ORIENTACIONES = [
+    { id: "frontal", nombre: "Rostro frontal" },
+    { id: "perfil", nombre: "Rostro de perfil" },
+    { id: "pie", nombre: "Cuerpo entero de pie" },
+    { id: "sentado", nombre: "Cuerpo entero sentado" },
+  ];
+
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  function imagenesPorDefecto(id) {
+    return ORIENTACIONES.map(o => ({
+      id: `${id}-${o.id}`, nombre: o.nombre, url: `assets/primes/${id}-${o.id}.svg`, defecto: true,
+    }));
+  }
+
+  const PALABRAS_POS = ["maravilloso", "agradable", "alegre", "encantador", "excelente", "feliz", "genial", "delicioso"];
+  const PALABRAS_NEG = ["horrible", "desagradable", "terrible", "repugnante", "asqueroso", "doloroso", "odioso", "miserable"];
+
+  const PARES_EXPLICITOS = [
+    ["buena", "mala"], ["satisfactoria", "insatisfactoria"], ["agradable", "desagradable"],
+    ["feliz", "triste"], ["positiva", "negativa"], ["valiosa", "sin valor"], ["cálida", "fría"],
+    ["estable", "inestable"], ["íntima", "distante"], ["divertida", "aburrida"], ["sana", "enfermiza"],
+    ["fuerte", "débil"], ["plena", "vacía"], ["armoniosa", "conflictiva"], ["segura", "insegura"],
+  ];
+
+  const TEXTO_CONSENTIMIENTO =
+    "He sido informado/a de la finalidad de la tarea, de que mis respuestas se registran únicamente en este navegador hasta que la persona investigadora las descargue, y de que puedo abandonar la sesión en cualquier momento.";
+  const TEXTO_INSTRUCCIONES =
+    "En cada ensayo verá una imagen y, a continuación, una palabra. Su tarea consiste en indicar, lo más rápido y exactamente que pueda, si el significado de la palabra es positivo o negativo. Preste atención a las imágenes, pero responda siempre al significado de la palabra.";
+
+  const DEFAULTS = Object.freeze({
+    v: 1,
+    preset: "mcnulty2013",
+    estudio: { consentimiento: TEXTO_CONSENTIMIENTO, instrucciones: TEXTO_INSTRUCCIONES, mostrarResultados: true },
+    estructura: {
+      bloquesOrientacion: 1, bloquesMedida: 2, repeticionesMedida: 1, repeticionesOrientacion: 0,
+      practica: 0, aleatorizacion: "completa", semilla: "", pausaBloques: true,
+    },
+    tiempos: { primeMs: 300, primeOrientMs: 315, mascaraMs: 0, isiMs: 0, itiMs: 1000, ventanaMs: 3000 },
+    respuesta: {
+      teclaIzq: "f", teclaDer: "j", asignacion: "alternar", botones: "auto",
+      retroalimentacion: false, soloAciertos: true, umbralErrores: 20, tiempoMinMs: 0, tiempoMaxMs: 0,
+    },
+    palabras: { positivas: PALABRAS_POS, negativas: PALABRAS_NEG },
+    categorias: [
+      { id: "pareja", nombre: "Pareja", diana: true, activa: true, origen: "defecto" },
+      { id: "yo", nombre: "Uno mismo", diana: false, activa: true, origen: "defecto" },
+      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", diana: false, activa: true, origen: "defecto" },
+    ],
+    explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
+  });
+
+  const PRESETS = {
+    mcnulty2013: { nombre: "Réplica de McNulty et al. (2013)", cambios: {} },
+    fazio1995: {
+      nombre: "SOA clásico de Fazio et al. (1995): 315 ms + 135 ms",
+      cambios: { tiempos: { primeMs: 315, primeOrientMs: 315, isiMs: 135 } },
+    },
+    demo: {
+      nombre: "Demostración breve (≈ 2 min)",
+      cambios: {
+        estructura: { bloquesOrientacion: 1, bloquesMedida: 1 },
+        palabras: { positivas: PALABRAS_POS.slice(0, 4), negativas: PALABRAS_NEG.slice(0, 4) },
+        explicita: { activa: false },
+      },
+    },
+  };
+
+  function fusiona(base, extra) {
+    for (const k of Object.keys(extra || {})) {
+      const v = extra[k];
+      if (v && typeof v === "object" && !Array.isArray(v) && base[k] && typeof base[k] === "object" && !Array.isArray(base[k])) fusiona(base[k], v);
+      else base[k] = clone(v);
+    }
+    return base;
+  }
+
+  function crearConfig(preset = "mcnulty2013") {
+    const cfg = fusiona(clone(DEFAULTS), (PRESETS[preset] || PRESETS.mcnulty2013).cambios);
+    cfg.preset = PRESETS[preset] ? preset : "mcnulty2013";
+    return cfg;
+  }
+
+  /* Normaliza un JSON importado sobre los valores por defecto, descartando claves desconocidas. */
+  function normalizaConfig(entrada) {
+    const cfg = clone(DEFAULTS);
+    if (!entrada || typeof entrada !== "object") return cfg;
+    for (const sec of Object.keys(DEFAULTS)) {
+      if (!(sec in entrada)) continue;
+      const d = DEFAULTS[sec], e = entrada[sec];
+      if (Array.isArray(d)) { if (Array.isArray(e)) cfg[sec] = clone(e); }
+      else if (d && typeof d === "object") {
+        if (e && typeof e === "object") for (const k of Object.keys(d)) if (k in e && typeof e[k] === typeof d[k]) cfg[sec][k] = clone(e[k]);
+      } else if (typeof e === typeof d) cfg[sec] = e;
+    }
+    cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
+      id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
+      nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
+      diana: !!c.diana, activa: c.activa !== false, origen: c.origen === "propio" ? "propio" : "defecto",
+    }));
+    if (cfg.categorias.length && !cfg.categorias.some(c => c.diana)) cfg.categorias[0].diana = true;
+    return cfg;
+  }
+
+  /* ---------- Aleatorización reproducible ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashSemilla(s) {
+    let h = 2166136261;
+    for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function baraja(a, rng) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /* ---------- Estructura derivada ---------- */
+  const activas = cfg => cfg.categorias.filter(c => c.activa);
+  const todasPalabras = cfg => [
+    ...cfg.palabras.positivas.map(p => ({ palabra: p, val: "pos" })),
+    ...cfg.palabras.negativas.map(p => ({ palabra: p, val: "neg" })),
+  ];
+  function ensayosPorBloque(cfg) {
+    const nPal = cfg.palabras.positivas.length + cfg.palabras.negativas.length;
+    const nCat = activas(cfg).length;
+    return {
+      medida: nPal * nCat * cfg.estructura.repeticionesMedida,
+      orientacion: nPal * (cfg.estructura.repeticionesOrientacion || nCat),
+    };
+  }
+  function ensayosTotales(cfg) {
+    const e = ensayosPorBloque(cfg), s = cfg.estructura;
+    return e.medida * s.bloquesMedida + e.orientacion * s.bloquesOrientacion + s.practica;
+  }
+  function soaMs(cfg, tipo = "medida") {
+    const t = cfg.tiempos;
+    return (tipo === "orientacion" ? t.primeOrientMs : t.primeMs) + t.mascaraMs + t.isiMs;
+  }
+  function duracionEstimadaS(cfg, rtMedioMs = 800) {
+    const t = cfg.tiempos, e = ensayosPorBloque(cfg), s = cfg.estructura;
+    const fijo = t.itiMs + t.mascaraMs + t.isiMs + rtMedioMs;
+    return Math.round((e.medida * s.bloquesMedida * (fijo + t.primeMs) +
+      e.orientacion * s.bloquesOrientacion * (fijo + t.primeOrientMs) + s.practica * (fijo + t.primeMs)) / 1000);
+  }
+
+  /* ---------- Validación ---------- */
+  function valida(cfg, imagenesPropias = {}) {
+    const errores = [], avisos = [];
+    const cats = activas(cfg);
+    if (!cats.length) errores.push("Active al menos una categoría de prime.");
+    if (!cats.some(c => c.diana)) errores.push("Marque una categoría activa como diana del índice.");
+    for (const c of cats) if (c.origen === "propio" && !(imagenesPropias[c.id] || []).length)
+      errores.push(`La categoría «${c.nombre}» usa imágenes propias, pero no se ha subido ninguna.`);
+    if (!cfg.palabras.positivas.length || !cfg.palabras.negativas.length) errores.push("Se necesita al menos una palabra positiva y una negativa.");
+    else if (cfg.palabras.positivas.length !== cfg.palabras.negativas.length) avisos.push("Las listas de palabras positivas y negativas tienen distinta longitud; se pierde el equilibrio entre valencias.");
+    const dup = new Set(), todas = [...cfg.palabras.positivas, ...cfg.palabras.negativas].map(p => p.toLowerCase());
+    for (const p of todas) { if (dup.has(p)) { errores.push(`La palabra «${p}» aparece repetida.`); break; } dup.add(p); }
+    if (!cfg.respuesta.teclaIzq || !cfg.respuesta.teclaDer || cfg.respuesta.teclaIzq === cfg.respuesta.teclaDer) errores.push("Las teclas de respuesta deben ser dos teclas distintas.");
+    if (cfg.estructura.bloquesMedida < 1) errores.push("Se necesita al menos un bloque con primes.");
+    if (cfg.explicita.activa && cfg.explicita.pares.length < 1) errores.push("La medida explícita necesita al menos un par de adjetivos.");
+    if (cfg.tiempos.primeMs < 17) avisos.push("Un prime inferior a un fotograma (≈ 17 ms a 60 Hz) puede no mostrarse.");
+    if (cfg.tiempos.ventanaMs && cfg.tiempos.ventanaMs < 500) avisos.push("Una ventana de respuesta inferior a 500 ms generará muchos tiempos agotados.");
+    return { errores, avisos };
+  }
+
+  /* ---------- Generación de ensayos ---------- */
+  function ciclador(pool, rng) {
+    let orden = baraja(pool, rng), i = 0;
+    return () => { if (i >= orden.length) { orden = baraja(pool, rng); i = 0; } return orden[i++]; };
+  }
+
+  /* tipo: "medida" | "orientacion" | "practica". imagenes: { catId: [{id,nombre,url}] } */
+  function construyeBloque(cfg, tipo, imagenes, rng) {
+    const palabras = todasPalabras(cfg), cats = activas(cfg), ale = cfg.estructura.aleatorizacion;
+    if (tipo === "orientacion") {
+      const reps = cfg.estructura.repeticionesOrientacion || cats.length;
+      let pasadas = [];
+      for (let r = 0; r < reps; r++) {
+        let p = palabras.map(w => ({ tipo, cat: "neutro", catNombre: "Asteriscos", img: null, ...w }));
+        if (ale === "pasadas") p = baraja(p, rng);
+        pasadas = pasadas.concat(p);
+      }
+      return ale === "completa" ? baraja(pasadas, rng) : pasadas;
+    }
+    const reps = tipo === "practica" ? 1 : cfg.estructura.repeticionesMedida;
+    const cicl = {};
+    for (const c of cats) { cicl[c.id + "|pos"] = ciclador(imagenes[c.id], rng); cicl[c.id + "|neg"] = ciclador(imagenes[c.id], rng); }
+    let pasadas = [];
+    for (let r = 0; r < reps; r++) {
+      let p = [];
+      for (const c of cats) for (const w of palabras)
+        p.push({ tipo, cat: c.id, catNombre: c.nombre, img: cicl[`${c.id}|${w.val}`](), ...w });
+      if (ale === "pasadas") p = baraja(p, rng);
+      pasadas = pasadas.concat(p);
+    }
+    if (ale === "completa") pasadas = baraja(pasadas, rng);
+    if (tipo === "practica") {
+      const n = cfg.estructura.practica, out = [];
+      while (out.length < n) out.push(...baraja(pasadas, rng));
+      return out.slice(0, n).map(t => ({ ...t, tipo }));
+    }
+    return pasadas;
+  }
+
+  /* Secuencia completa de bloques de una sesión. */
+  function construyeSesion(cfg, imagenes, rng) {
+    const bloques = [], s = cfg.estructura;
+    if (s.practica > 0) bloques.push({ tipo: "practica", ensayos: construyeBloque(cfg, "practica", imagenes, rng) });
+    for (let i = 0; i < s.bloquesOrientacion; i++) bloques.push({ tipo: "orientacion", ensayos: construyeBloque(cfg, "orientacion", imagenes, rng) });
+    for (let i = 0; i < s.bloquesMedida; i++) bloques.push({ tipo: "medida", ensayos: construyeBloque(cfg, "medida", imagenes, rng) });
+    return bloques;
+  }
+
+  function asignaLados(cfg, rng) {
+    const a = cfg.respuesta.asignacion;
+    const posDer = a === "positivo-derecha" ? true : a === "positivo-izquierda" ? false : rng() < 0.5;
+    return { pos: posDer ? "der" : "izq", neg: posDer ? "izq" : "der" };
+  }
+
+  /* ---------- Puntuación ---------- */
+  const media = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+  const dt = a => { if (a.length < 2) return NaN; const m = media(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+
+  function indice(ts, r) {
+    const ok = t => t.respondido && Number.isFinite(t.rt) && (!r.soloAciertos || t.acierto) &&
+      (r.tiempoMinMs <= 0 || t.rt >= r.tiempoMinMs) && (r.tiempoMaxMs <= 0 || t.rt <= r.tiempoMaxMs);
+    const neg = ts.filter(t => t.val === "neg" && ok(t)).map(t => t.rt);
+    const pos = ts.filter(t => t.val === "pos" && ok(t)).map(t => t.rt);
+    return { trNeg: media(neg), trPos: media(pos), nNeg: neg.length, nPos: pos.length, indice: media(neg) - media(pos) };
+  }
+
+  function puntuaExplicita(exp, puntos) {
+    if (!exp || !exp.respuestas || !exp.respuestas.length) return NaN;
+    return media(exp.respuestas.map(x => (x.invertido ? puntos + 1 - x.valor : x.valor)));
+  }
+
+  function resume(s) {
+    const r = s.cfg.respuesta;
+    const ts = s.trials.filter(t => t.tipo !== "practica");
+    const crit = ts.filter(t => t.tipo === "medida"), ori = ts.filter(t => t.tipo === "orientacion");
+    const porCategoria = {};
+    for (const c of s.cfg.categorias.filter(c => c.activa)) porCategoria[c.id] = { id: c.id, nombre: c.nombre, diana: c.diana, ...indice(crit.filter(t => t.cat === c.id), r) };
+    const errores = ts.filter(t => !t.acierto).length;
+    const tasaErrores = ts.length ? (100 * errores) / ts.length : NaN;
+    const excluido = r.umbralErrores > 0 && tasaErrores >= r.umbralErrores;
+    const diana = Object.values(porCategoria).find(c => c.diana) || null;
+    const reales = crit.map(t => t.primeMsReal).filter(Number.isFinite);
+    const p = s.refrescoMs || 16.7;
+    return {
+      porCategoria, diana, orientacion: indice(ori, r), nEnsayos: ts.length, errores, tasaErrores, excluido,
+      explicita: puntuaExplicita(s.explicita, s.cfg.explicita.puntos),
+      temporizacion: {
+        medianaPrimeMs: reales.length ? [...reales].sort((a, b) => a - b)[Math.floor(reales.length / 2)] : NaN,
+        dentroDeUnFotograma: reales.length ? (100 * reales.filter(x => Math.abs(x - s.cfg.tiempos.primeMs) <= p).length) / reales.length : NaN,
+      },
+    };
+  }
+
+  /* ---------- CSV ---------- */
+  function celda(v) {
+    if (v === null || v === undefined || (typeof v === "number" && !Number.isFinite(v))) return "";
+    let s = typeof v === "number" ? String(Math.round(v * 100) / 100) : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && typeof v !== "number") s = "'" + s;
+    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  const fila = a => a.map(celda).join(",");
+
+  function csvEnsayos(sesiones) {
+    const cab = ["sesion_id", "participante", "fecha_iso", "ensayo_global", "bloque", "tipo_bloque", "ensayo_en_bloque", "categoria_prime", "imagen_prime",
+      "palabra", "valencia", "lado_correcto", "lado_respondido", "via", "acierto", "tr_ms", "tiempo_agotado", "prime_ms_solicitado", "prime_ms_real",
+      "mascara_ms_real", "isi_ms_real", "soa_ms_real", "lado_positivo", "semilla"];
+    const f = [fila(cab)];
+    for (const s of sesiones) s.trials.forEach(t => f.push(fila([
+      s.id, s.participante, s.inicio, t.global, t.bloque, t.tipo, t.n, t.cat, t.img ? t.img.nombre : "asteriscos", t.palabra,
+      t.val === "pos" ? "positiva" : "negativa", t.ladoCorrecto, t.ladoRespondido, t.via, t.acierto ? 1 : 0, t.rt, t.agotado ? 1 : 0,
+      t.primeMsSolicitado, t.primeMsReal, t.mascaraMsReal, t.isiMsReal, t.soaMsReal, s.lados && s.lados.pos, s.semilla])));
+    return "﻿" + f.join("\r\n") + "\r\n";
+  }
+
+  function csvResumen(sesiones) {
+    const res = sesiones.map(s => ({ s, r: resume(s) }));
+    const idsCat = [...new Set(sesiones.flatMap(s => s.cfg.categorias.filter(c => c.activa).map(c => c.id)))];
+    const validas = res.filter(x => !x.r.excluido && x.r.diana && Number.isFinite(x.r.diana.indice)).map(x => x.r.diana.indice);
+    const m = media(validas), sd = dt(validas);
+    const cab = ["sesion_id", "participante", "fecha_iso", "completa", "excluido_por_errores", "tasa_errores_pct", "indice_orientacion_ms",
+      ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
+      "indice_diana_ms", "indice_diana_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "tactil", "semilla", "lado_positivo"];
+    const f = [fila(cab)];
+    for (const { s, r } of res) {
+      const z = validas.length >= 3 && !r.excluido && r.diana && sd > 0 ? (r.diana.indice - m) / sd : "";
+      f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.excluido ? 1 : 0, r.tasaErrores, r.orientacion.indice,
+        ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
+        r.diana ? r.diana.indice : "", z, r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
+        s.refrescoMs ? 1000 / s.refrescoMs : "", s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
+    }
+    return "﻿" + f.join("\r\n") + "\r\n";
+  }
+
+  /* ---------- Fidelidad con el estudio de referencia ---------- */
+  function fidelidad(cfg, imagenesPropias = {}) {
+    const e = ensayosPorBloque(cfg), s = cfg.estructura, t = cfg.tiempos, r = cfg.respuesta;
+    const cats = activas(cfg), aleat = s.aleatorizacion !== "fija";
+    const propias = cats.filter(c => c.origen === "propio").length;
+    const filas = [
+      ["Bloque de orientación (asteriscos)", "1 bloque, prime neutro", `${s.bloquesOrientacion} bloque(s)`, s.bloquesOrientacion === 1],
+      ["Bloques con primes fotográficos", "2 bloques", `${s.bloquesMedida} bloque(s)`, s.bloquesMedida === 2],
+      ["Ensayos por bloque", "48", `${e.orientacion} (orientación) · ${e.medida} (primes)`, e.orientacion === 48 && e.medida === 48],
+      ["Palabras por bloque", "8 positivas + 8 negativas", `${cfg.palabras.positivas.length} + ${cfg.palabras.negativas.length}`, cfg.palabras.positivas.length === 8 && cfg.palabras.negativas.length === 8],
+      ["Categorías de prime", "Pareja, uno mismo y desconocidos atractivos de sexo opuesto", `${cats.length} categoría(s)`, cats.length === 3],
+      ["Imágenes por categoría", "Cuatro orientaciones: rostro frontal, de perfil, cuerpo de pie y sentado", propias ? `${propias} categoría(s) con imágenes propias` : "Siluetas ilustrativas, 4 orientaciones", null],
+      ["Duración del prime fotográfico", "300 ms", `${t.primeMs} ms`, t.primeMs === 300],
+      ["Duración del prime neutro", "315 ms", `${t.primeOrientMs} ms`, t.primeOrientMs === 315],
+      ["Máscara posterior al prime", "No se describe", t.mascaraMs ? `${t.mascaraMs} ms` : "Sin máscara", t.mascaraMs === 0],
+      ["Orden de presentación", "Aleatorio", s.aleatorizacion === "fija" ? "Orden fijo" : "Aleatorio", aleat],
+      ["Respuesta", "Tecla designada: positiva o negativa, lo más rápido posible", `Teclas ${r.teclaIzq.toUpperCase()} / ${r.teclaDer.toUpperCase()}`, null],
+      ["Índice de actitud automática", "TR negativas − TR positivas tras la pareja", "TR negativas − TR positivas tras la categoría diana", true],
+      ["Exclusión por errores", "≥ 20 % de los ensayos", r.umbralErrores ? `≥ ${r.umbralErrores} %` : "Sin exclusión", r.umbralErrores === 20],
+      ["Medida explícita", "Diferencial semántico de 15 pares de adjetivos", cfg.explicita.activa ? `${cfg.explicita.pares.length} pares` : "Desactivada", cfg.explicita.activa && cfg.explicita.pares.length === 15],
+      ["Intervalo prime-palabra (ISI)", "No se especifica", `${t.isiMs} ms (SOA ${soaMs(cfg)} ms)`, null],
+      ["Intervalo entre ensayos y ventana de respuesta", "No se especifican", `${t.itiMs} ms · ${t.ventanaMs || "sin límite"} ms`, null],
+      ["Lista de palabras", "No se publica", "Adaptación al español, editable", null],
+    ];
+    return filas.map(([parametro, referencia, actual, ok]) => ({ parametro, referencia, actual, estado: ok === null ? "libre" : ok ? "coincide" : "difiere" }));
+  }
+
+  const API = {
+    ORIENTACIONES, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
+    activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, asignaLados,
+    indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  else root.Motor = Object.freeze(API);
+})(typeof globalThis !== "undefined" ? globalThis : this);
