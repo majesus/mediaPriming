@@ -1,2 +1,39 @@
 # mediaPriming
-Laboratorio de priming afectivo evaluativo · réplica configurable de McNulty et al. (2013)
+
+Laboratorio de **priming afectivo evaluativo**, configurable y ajustado al procedimiento de McNulty, Olson, Meltzer y Shaffer (2013, *Science*, 342, 1119-1120). Se ejecuta íntegramente en el navegador (HTML, CSS y JavaScript puros, sin servidor, sin red y con una política CSP restrictiva). Interfaz *mobile-first* con estética de mediaESS y mediaINE, y menú de configuración idéntico al de mediaVOZ.
+
+## Uso
+
+Abra `index.html` desde cualquier alojamiento estático (o `python3 -m http.server`). Flujo: **01 Estudio** (anatomía del ensayo y tabla de fidelidad con el estudio) → **02 Tarea** (identificador, consentimiento, ejecución a pantalla completa) → **03 Resultados** (índices, gráfico, control de calidad y exportación).
+
+## Procedimiento replicado por defecto
+
+| Elemento | Valor |
+|---|---|
+| Bloques | 1 de orientación (prime neutro de asteriscos, 315 ms) + 2 con primes fotográficos |
+| Ensayos | 48 por bloque (16 palabras × 3 categorías de prime; en orientación, cada palabra 3 veces) |
+| Palabras | 8 positivas + 8 negativas, en orden aleatorio |
+| Primes | Pareja, uno mismo y desconocidos atractivos de sexo opuesto; 4 orientaciones (rostro frontal, de perfil, cuerpo de pie y sentado), 300 ms |
+| Tarea | Clasificar la palabra como positiva o negativa lo más rápido posible |
+| Índice | TR(negativas) − TR(positivas) tras la pareja; más positivo = evaluación automática más positiva |
+| Exclusión | Errores ≥ 20 % de los ensayos |
+| Medida explícita | Diferencial semántico de 15 pares de adjetivos |
+
+El artículo de *Science* describe el prime de 300 ms, el índice y el diferencial semántico; el detalle de bloques, ensayos, palabras por bloque, orientaciones y exclusión procede de la descripción del mismo procedimiento por el mismo laboratorio (McNulty, Baker y Olson, 2014; Hicks et al., 2016). **No se publican** la lista de palabras, el intervalo prime-palabra (ISI), el intervalo entre ensayos, la ventana de respuesta, las teclas ni los 15 pares de adjetivos (salvo «bueno-malo» y «satisfecho-insatisfecho»): se ofrecen valores por defecto editables, señalados como «Libre» en la tabla de fidelidad. Las imágenes por defecto son **siluetas ilustrativas**: para replicar el estudio, suba fotografías reales desde la configuración.
+
+## Configuración (botón «Configuración ⚙»)
+
+Estructura (bloques, repeticiones, práctica, aleatorización con semilla reproducible), temporización (prime, prime neutro, máscara, ISI, intervalo entre ensayos, ventana de respuesta), primes (por categoría, por defecto o subidos; categorías añadibles; diana del índice), dianas (listas de palabras), respuesta (teclas, lado positivo fijo o alternado, botones táctiles, umbral de errores, recorte de TR, solo aciertos, retroalimentación), medida explícita, textos y archivos de ajustes `.json`. Presets: réplica de McNulty (2013), SOA clásico de Fazio et al. (1995) y demostración breve.
+
+## Datos y exportación
+
+Los datos permanecen en la pestaña hasta su descarga. `mediapriming-ensayos.csv` (un registro por ensayo, con duraciones reales de prime/máscara/ISI y SOA), `mediapriming-resumen.csv` (una fila por sesión, con índices por categoría, índice de orientación, puntuación z con ≥ 3 sesiones válidas y puntuación explícita) y una ficha `.json` por sesión. Las duraciones se cuantifican en fotogramas (`requestAnimationFrame`) y se registra la duración real y la frecuencia de pantalla.
+
+## Pruebas
+
+```
+node --test tests/motor.test.js      # motor: ensayos, puntuación, CSV, fidelidad
+node tests/e2e.mjs [capturas]        # Chrome: escritorio y móvil, sesión completa y exportación (requiere playwright)
+```
+
+Licencia MIT. Tipografías Inter y Bebas Neue bajo OFL (`assets/fonts`).
