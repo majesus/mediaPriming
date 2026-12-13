@@ -71,11 +71,10 @@
   function construyeSliders() {
     $$("[data-slider]").forEach(host => {
       const k = host.dataset.slider, sp = SLIDERS[k], [mn, mx, st] = R[k], id = "sl-" + k.replace(/\./g, "-");
-      const r = (sp.ref.v - mn) / (mx - mn);
       host.innerHTML = `<div class="sl-top"><label for="${id}">${esc(sp.t)}</label><output id="${id}-o" for="${id}"></output></div>
-        <div class="sl-track"><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" data-k="${k}" data-t="int" aria-describedby="${id}-w"><i class="sl-ref" style="--r:${r}" aria-hidden="true"></i></div>
+        <div class="sl-track"><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" data-k="${k}" data-t="int" aria-describedby="${id}-w"></div>
         <div class="sl-esc" aria-hidden="true"><span>${esc(fmtSlider(k, mn))}</span><span>${esc(fmtSlider(k, mx))}</span></div>
-        <div class="sl-estudio"><span class="tag${sp.ref.libre ? " libre" : ""}">${sp.ref.libre ? "No especificado" : "Valor en McNulty"}</span><span>${esc(sp.ref.txt)}</span></div>
+        <div class="sl-estudio"><span>${sp.ref.libre ? "" : "En McNulty: "}${esc(sp.ref.txt)}</span></div>
         <p class="sl-why" id="${id}-w">${esc(sp.why)}</p>`;
     });
   }
@@ -83,7 +82,6 @@
     const k = el.dataset.k, [mn, mx] = R[k], v = +el.value, r = (v - mn) / (mx - mn);
     el.style.setProperty("--p", `calc(12px + (100% - 24px) * ${r})`);
     const txt = fmtSlider(k, v);
-    const rf = el.closest(".sl").querySelector(".sl-ref"); if (rf) rf.hidden = v === SLIDERS[k].ref.v;
     $("#" + el.id + "-o").textContent = txt; el.setAttribute("aria-valuetext", txt);
   }
 
@@ -121,13 +119,13 @@
     pintaCategorias();
     window.Selectores && window.Selectores.refresca();
   }
+  const sinPreset = c => { const x = M.clone(c); delete x.preset; return JSON.stringify(x); };
   function marcaPersonalizado() {
-    if (cfg.preset !== "personalizado") {
-      cfg.preset = "personalizado";
-      const o = new Option("Personalizado", "personalizado"); o.dataset.d = DESC_PRESET.personalizado;
-      $("#preset").add(o); $("#preset").value = "personalizado";
-      window.Selectores && window.Selectores.refresca();
-    }
+    // El selector refleja siempre la realidad: si los valores coinciden con un procedimiento de partida, lo muestra; si no, «Personalizado».
+    const act = sinPreset(cfg), k = Object.keys(M.PRESETS).find(p => sinPreset(M.crearConfig(p)) === act) || "personalizado";
+    if (cfg.preset === k) return;
+    cfg.preset = k; opcionesPreset(); $("#preset").value = k;
+    window.Selectores && window.Selectores.refresca();
   }
 
   $("#preset").addEventListener("change", e => { cfg = M.crearConfig(e.target.value); poblarFormulario(); refresca(); });
