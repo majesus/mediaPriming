@@ -19,31 +19,54 @@
   }
 
   /* ---------- Lector ZIP ---------- */
-  async function inflaR(datos) {
+  /* Descompresión con tope de salida: se aborta en cuanto se supera el tamaño declarado (defensa frente a ZIP bombas). */
+  async function inflaR(datos, maxSalida) {
     const ds = new DecompressionStream("deflate-raw");
-    const w = ds.writable.getWriter(); w.write(datos); w.close();
-    return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    const w = ds.writable.getWriter(); w.write(datos).catch(() => {}); w.close().catch(() => {});
+    const lector = ds.readable.getReader(), trozos = []; let n = 0;
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      n += value.length;
+      if (n > maxSalida) { lector.cancel().catch(() => {}); throw new Error("el contenido descomprimido supera el tamaño declarado"); }
+      trozos.push(value);
+    }
+    const out = new Uint8Array(n); let o = 0; for (const t of trozos) { out.set(t, o); o += t.length; }
+    return out;
   }
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
   async function leeZip(buf) {
     const v = new DataView(buf), u8 = new Uint8Array(buf);
     let e = -1;
     for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65535); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
     if (e < 0) throw new Error("El archivo ZIP no es válido.");
     const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+    if (n === 0xFFFF || p === 0xFFFFFFFF) throw new Error("ZIP64 no admitido.");
+    if (n > 400 || p >= buf.byteLength) throw new Error("El directorio del ZIP no es válido o contiene demasiadas entradas.");
     const out = []; let total = 0;
     for (let k = 0; k < n; k++) {
       if (v.getUint32(p, true) !== 0x02014b50) throw new Error("El directorio del ZIP está dañado.");
-      const flags = v.getUint16(p + 8, true), met = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), usz = v.getUint32(p + 24, true);
+      const flags = v.getUint16(p + 8, true), met = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), csz = v.getUint32(p + 20, true), usz = v.getUint32(p + 24, true);
       const ln = v.getUint16(p + 28, true), le = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
       const nombre = new TextDecoder(flags & 0x800 ? "utf-8" : "utf-8").decode(u8.subarray(p + 46, p + 46 + ln));
       p += 46 + ln + le + lc;
       if (nombre.endsWith("/") || /(^|\/)(__MACOSX|\.)/.test(nombre) || !MIME[ext(nombre)]) continue;
+      if (flags & 1) { out.push({ nombre, error: "archivo cifrado" }); continue; }
+      if (usz === 0xFFFFFFFF || csz === 0xFFFFFFFF || off === 0xFFFFFFFF) { out.push({ nombre, error: "ZIP64 no admitido" }); continue; }
       if (usz > MAX_ARCHIVO) { out.push({ nombre, error: "supera 8 MB" }); continue; }
+      if (off + 30 > buf.byteLength || v.getUint32(off, true) !== 0x04034b50) { out.push({ nombre, error: "cabecera local dañada" }); continue; }
       total += usz; if (total > MAX_ZIP) throw new Error("El contenido del ZIP es demasiado grande.");
       if (out.length >= 200) throw new Error("El ZIP contiene demasiados archivos.");
-      const ds = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), cr = u8.subarray(ds, ds + csz);
+      const ds = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+      if (ds + csz > buf.byteLength) { out.push({ nombre, error: "datos truncados" }); continue; }
+      const cr = u8.subarray(ds, ds + csz);
       let datos;
-      if (met === 0) datos = cr; else if (met === 8) datos = await inflaR(cr); else { out.push({ nombre, error: "compresión no admitida" }); continue; }
+      try {
+        if (met === 0) datos = cr; else if (met === 8) datos = await inflaR(cr, usz); else { out.push({ nombre, error: "compresión no admitida" }); continue; }
+      } catch (err) { out.push({ nombre, error: err.message || "descompresión fallida" }); continue; }
+      if (datos.length !== usz) { out.push({ nombre, error: "tamaño descomprimido incoherente" }); continue; }
+      if (crc32(datos) !== crc) { out.push({ nombre, error: "suma de control (CRC) incorrecta" }); continue; }
       out.push({ nombre, blob: new Blob([datos], { type: MIME[ext(nombre)] }) });
     }
     return out;
@@ -118,6 +141,11 @@
     aviso(adv.join(" "), false);
   }
 
+  const MAX_LADO = 6000;
+  async function dimensionesOk(blob, nombre) {
+    if (ext(nombre) === "svg" || !globalThis.createImageBitmap) return true;
+    try { const b = await createImageBitmap(blob); const ok = b.width <= MAX_LADO && b.height <= MAX_LADO; b.close && b.close(); return ok; } catch { return false; }
+  }
   async function añade(files) {
     const sesion = st; if (!sesion) return;
     const arch = [], desc = [];
@@ -129,6 +157,7 @@
       } else if (MIME[ext(f.name)] && f.size <= MAX_ARCHIVO) arch.push({ nombre: f.name, blob: f, ruta: f.name });
       else desc.push(`${f.name} (formato no admitido o superior a 8 MB)`);
     }
+    for (let i = arch.length - 1; i >= 0; i--) if (!(await dimensionesOk(arch[i].blob, arch[i].nombre))) { desc.push(`${arch[i].nombre.split("/").pop()} (imagen ilegible o con más de ${MAX_LADO} px por lado)`); arch.splice(i, 1); }
     if (st !== sesion) { for (const a of arch) { /* el modal se cerró durante la lectura: no se crean URL */ } return; }
     // Un ZIP con subcarpetas define una persona por carpeta; lo demás va a la persona activa.
     const porCarpeta = new Map();

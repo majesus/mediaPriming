@@ -462,6 +462,20 @@
     return "﻿" + f.join("\r\n") + "\r\n";
   }
 
+  /* Paquete canónico: un registro por sesión con configuración efectiva, hashes, todos los ensayos e interrupciones (sin nombres ni URL de imagen). */
+  function paqueteJson(sesiones, meta = {}) {
+    const lim = v => (typeof v === "number" && !Number.isFinite(v) ? null : v);
+    const ses = sesiones.map(s => ({
+      id: s.id, participante: s.participante, inicio: s.inicio, fin: s.fin || null, completa: !!s.completa, recuperada: !!s.recuperada, esquema: s.esquema || null, version_app: s.versionApp || null,
+      protocolo_sha256: s.protocoloSha256 || null, consentimiento: s.consentimiento || null, semilla: s.semilla, lados: s.lados, cfg: s.cfg,
+      dispositivo: { refrescoMs: s.refrescoMs || null, refrescoFiable: s.refrescoFiable !== false, tactil: !!s.tactil, vias: s.vias || [], agente: s.agente || "" },
+      interrupciones: s.interrupciones || [], explicita: s.explicita || null,
+      ensayos: s.trials.map(t => ({ ...t, img: t.img ? { id: t.img.id, persona: t.img.persona || null, postura: t.img.postura || null } : null, clasificacion: t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta) || "incluido" })),
+      resumen: resume(s),
+    }));
+    return JSON.stringify({ app: "mediaPriming", esquema: 2, exportado: new Date().toISOString(), ...meta, sesiones: ses }, (k, v) => lim(v), 1);
+  }
+
   /* ---------- Fidelidad con el estudio de referencia ---------- */
   const mismaLista = cfg => JSON.stringify([cfg.palabras.positivas, cfg.palabras.negativas]) === JSON.stringify([PALABRAS_POS, PALABRAS_NEG]);
   function fidelidad(cfg, imagenesPropias = {}) {
@@ -494,7 +508,7 @@
   const API = {
     ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
-    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, fidelidad, puntuaExplicita, media,
+    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, paqueteJson, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Motor = Object.freeze(API);
