@@ -254,3 +254,8 @@ body.en-tarea{overflow:hidden}
 .etapa-marca{display:inline-block;font:800 9.5px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--accent-dark);color:var(--accent-dark);padding:2px 5px;margin-left:2px;vertical-align:1px}
 @media(max-width:760px){.etapas{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){
+.flujo{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 20px;margin:0 0 18px;padding:0}
+.flujo li{border-top:var(--rule-sub) solid var(--dark);padding:8px 0 4px;min-width:0}
+.flujo b{display:block;font:800 11px/1.35 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:4px}
+.flujo span{display:block;font-size:13.5px;line-height:1.5;color:var(--dark)}
+@media(max-width:760px){.flujo{grid-template-columns:1fr}}
