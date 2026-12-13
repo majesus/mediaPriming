@@ -50,3 +50,7 @@ La rama `main` está purgada y la comprobación de CI impide versionar fotograf�
 ## 6. Cómo retomarlo
 
 Abra una conversación nueva en este proyecto, indique el código de la tarea (por ejemplo «T-01» o «C-04») y facilite lo que ese código exige. Las dependencias de usted son T-01 a T-05, E-01 a E-03 y D-01 a D-04.
+
+## Auditoría MP4
+
+Estado por incidencia (MP4-01…66) en `docs/auditoria-mp4-2026-12-13.md`. Pendientes de código (C) planificados: MP4-08, 39, 40, 43, 47, 58; el resto son decisiones (D), validaciones (V) o instrumental (R) del investigador.
