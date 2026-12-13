@@ -60,7 +60,7 @@ async function ciclo(nombre, opts, movil) {
   const ctx = await browser.newContext(opts); const page = await ctx.newPage();
   const errores = []; page.on("pageerror", e => errores.push(String(e))); page.on("console", m => m.type() === "error" && errores.push(m.text()));
   await page.goto(url); await page.waitForSelector("#tablaFid tbody tr");
-  assert.equal(await page.locator("#badgeFid").textContent(), "Sin desviaciones declaradas");
+  assert.equal(await page.locator("#badgeFid").textContent(), "Adaptación no certificada · sin desviaciones declaradas");
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-01-estudio.png`, fullPage: true });
   // panel de configuración: desliza desde la izquierda
   await page.click("#btnCfg");
