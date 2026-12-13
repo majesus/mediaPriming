@@ -210,3 +210,11 @@ test("asignación por código: pares a la derecha, impares a la izquierda, repar
   assert.ok(["der", "izq"].includes(M.asignaLados(cfg, () => 0.1, "sin-digitos").pos));
   assert.equal(M.normalizaConfig({ respuesta: { asignacion: "por-codigo" } }).respuesta.asignacion, "por-codigo");
 });
+
+test("lista de palabras por defecto: 8 + 8 sin duplicados ni solapamiento", () => {
+  const c = M.normalizaConfig({});
+  const pos = c.palabras.positivas, neg = c.palabras.negativas;
+  assert.equal(pos.length, 8);
+  assert.equal(neg.length, 8);
+  assert.equal(new Set([...pos, ...neg]).size, 16);
+});

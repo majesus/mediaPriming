@@ -33,8 +33,9 @@
     }));
   }
 
-  const PALABRAS_POS = ["maravilloso", "agradable", "alegre", "encantador", "excelente", "feliz", "genial", "delicioso"];
-  const PALABRAS_NEG = ["horrible", "desagradable", "terrible", "repugnante", "asqueroso", "doloroso", "odioso", "miserable"];
+  // Seleccionadas de las normas de Stadthagen-González et al. (2017); criterios y valores en docs/palabras-normas.md.
+  const PALABRAS_POS = ["éxito", "genial", "magnífico", "diversión", "contento", "excelente", "alegre", "optimismo"];
+  const PALABRAS_NEG = ["infeliz", "fracaso", "pobreza", "amargura", "doloroso", "depresión", "funeral", "náusea"];
 
   const PARES_EXPLICITOS = [
     ["buena", "mala"], ["satisfactoria", "insatisfactoria"], ["agradable", "desagradable"],
@@ -455,7 +456,7 @@
       ["Respuestas anticipadas", "No se especifica", r.tiempoMinMs ? `Se descartan las inferiores a ${r.tiempoMinMs} ms` : "No se descartan", null],
       ["Intervalo prime-palabra (ISI)", "No se especifica", `${t.isiMs} ms (SOA ${soaMs(cfg)} ms)`, null],
       ["Intervalo entre ensayos y ventana de respuesta", "No se especifican", `${t.itiMs} ms · ${t.ventanaMs || "sin límite"} ms`, null],
-      ["Lista de palabras", "No se publica", "Adaptación al español, editable", null],
+      ["Lista de palabras", "No se publica", "8 + 8 palabras españolas seleccionadas con normas de valencia y activación (Stadthagen-González et al., 2017); editable", null],
     ];
     return filas.map(([parametro, referencia, actual, ok]) => ({ parametro, referencia, actual, estado: ok === null ? "libre" : ok ? "coincide" : "difiere" }));
   }
