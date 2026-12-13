@@ -5,7 +5,7 @@ const M = require("../assets/js/motor.js");
 const imagenes = cfg => Object.fromEntries(M.activas(cfg).map(c => [c.id, M.imagenesPorDefecto(c.id)]));
 
 test("la réplica por defecto produce 3 bloques de 48 ensayos", () => {
-  const cfg = M.crearConfig();
+  const cfg = M.crearConfig(); cfg.categorias[1].activa = true;
   const b = M.construyeSesion(cfg, imagenes(cfg), M.mulberry32(1));
   assert.deepEqual(b.map(x => x.tipo), ["orientacion", "medida", "medida"]);
   assert.deepEqual(b.map(x => x.ensayos.length), [48, 48, 48]);
@@ -13,7 +13,7 @@ test("la réplica por defecto produce 3 bloques de 48 ensayos", () => {
 });
 
 test("cada palabra aparece una vez por categoría y bloque de medida, y las orientaciones se reparten por igual", () => {
-  const cfg = M.crearConfig();
+  const cfg = M.crearConfig(); cfg.categorias[1].activa = true;
   const [, m] = M.construyeSesion(cfg, imagenes(cfg), M.mulberry32(7));
   for (const c of cfg.categorias) {
     const ts = m.ensayos.filter(t => t.cat === c.id);
@@ -35,7 +35,7 @@ test("la semilla hace reproducible el orden y semillas distintas lo cambian", ()
 });
 
 test("orden fijo conserva la secuencia categoría-palabra", () => {
-  const cfg = M.crearConfig(); cfg.estructura.aleatorizacion = "fija";
+  const cfg = M.crearConfig(); cfg.categorias[1].activa = true; cfg.estructura.aleatorizacion = "fija";
   const [, m] = M.construyeSesion(cfg, imagenes(cfg), M.mulberry32(1));
   assert.equal(m.ensayos[0].cat, "pareja"); assert.equal(m.ensayos[16].cat, "yo");
 });
@@ -82,8 +82,8 @@ test("CSV: escapa comillas y neutraliza fórmulas", () => {
   assert.match(M.csvResumen([s]), /pareja_indice_ms/);
 });
 
-test("normalizaConfig descarta claves desconocidas y garantiza una diana", () => {
+test("normalizaConfig descarta claves desconocidas y garantiza una principal", () => {
   const c = M.normalizaConfig({ tiempos: { primeMs: 250, hack: 1 }, categorias: [{ id: "a b!", nombre: "A" }], zzz: 1 });
   assert.equal(c.tiempos.primeMs, 250); assert.equal("hack" in c.tiempos, false);
-  assert.equal(c.categorias[0].diana, true); assert.equal(c.categorias[0].id, "ab");
+  assert.equal(c.categorias[0].principal, true); assert.equal(c.categorias[0].id, "ab");
 });
