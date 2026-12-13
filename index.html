@@ -87,12 +87,14 @@
       <p class="eyebrow">02 / Tarea</p>
       <h1 id="h-tarea" tabindex="-1">Tarea</h1>
       <p class="sub">La persona investigadora introduce aquí el código del participante, comprueba el protocolo y las imágenes y, si procede, entrega el equipo al participante. La tarea ocupa toda la pantalla; en el móvil se usa el teléfono en vertical y se responde con los dos botones inferiores.</p>
-      <ol class="flujo" aria-label="Flujo de una sesión">
-        <li><b>1 · Investigador</b><span>Define el procedimiento en <em>Estudio</em> o en Configuración y carga las imágenes.</span></li>
-        <li><b>2 · Investigador</b><span>En esta pestaña, escribe el código del participante y comprueba la lista previa.</span></li>
-        <li><b>3 · Participante</b><span>Entrega del equipo: <em>Entregar al participante</em> bloquea el resto de pestañas; el participante confirma su consentimiento y pulsa <em>Comenzar la tarea</em>.</span></li>
-        <li><b>4 · Investigador</b><span>Recupera el equipo con la clave, abre <em>Resultados</em> y descarga los datos.</span></li>
-      </ol>
+      <p class="flujo-t" id="flujoT">Quién hace qué, en orden</p>
+      <ul class="flujo" aria-labelledby="flujoT">
+        <li><span class="rol">Investigador</span><span class="txt">Define el procedimiento en la pestaña Estudio o en Configuración y carga las imágenes.</span></li>
+        <li><span class="rol">Investigador</span><span class="txt">Escribe aquí el código del participante y comprueba la lista previa.</span></li>
+        <li><span class="rol">Investigador</span><span class="txt">Pulsa «Entregar al participante», que bloquea las demás pestañas, y da el equipo.</span></li>
+        <li><span class="rol p">Participante</span><span class="txt">Confirma su consentimiento, pulsa «Comenzar la tarea» y la realiza.</span></li>
+        <li><span class="rol">Investigador</span><span class="txt">Recupera el equipo con la clave, abre la pestaña Resultados y descarga los datos.</span></li>
+      </ul>
       <div class="layout">
         <div class="panel">
           <div class="panelhead"><h2>01 / Participante</h2></div>
