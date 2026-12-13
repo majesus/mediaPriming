@@ -28,10 +28,11 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 
 ## 3. Palabras del estímulo
 
-Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
+Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. La referencia y el estado de la licencia (no verificada) se muestran también en la interfaz. Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
 
 ## 4. Pendientes que requieren decisión del investigador
 
+- Licencia del CSV suplementario: consultar a la editorial o a los autores antes de redistribuirlo.
 - Preset de referencia con tres categorías (48 ensayos por bloque) frente a dos.
 - Medida explícita: sustituir «su matrimonio» por «su pareja» en muestras no casadas (recomendado; configurable).
 - Modo participante frente a modo investigador y modo demostración.
@@ -53,6 +54,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 18 | Verificación de las normas de Stadthagen-González et al. (2017). |
 | 19 | Este registro de decisiones. |
 | 20 | Lista de palabras por defecto seleccionada con las normas de valencia y activación. |
+| 21 | Cita y estado de licencia de las normas visibles en la interfaz (panel «Fidelidad», sección «Fuente de las palabras por defecto y licencia»). |
 
 ## 6. Pruebas y despliegue
 
