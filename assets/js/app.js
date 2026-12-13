@@ -55,15 +55,15 @@
       why: "Pasado ese tiempo el ensayo se anota como «tiempo agotado» (cuenta como error). Un límite evita respuestas deliberadas y sesiones lentas; con «Sin límite» la palabra espera la respuesta. Ajústelo según la población: más holgado para personas mayores." },
     "respuesta.umbralErrores": { t: "Excluir sesiones con errores a partir de", u: "%", cero: "No excluir",
       ref: { v: 20, txt: "20 %: se excluyen las sesiones con errores en 20 % o más de los ensayos." },
-      why: "Muchos errores indican que la persona no atendió o respondió al azar, y entonces el tiempo de reacción no mide actitud. 0 desactiva la exclusión. Rango habitual: 10–25 %." },
+      why: "Muchos errores indican que la persona no atendió o respondió al azar, y entonces el tiempo de reacción no mide actitud. 0 desactiva la exclusión." },
     "respuesta.tiempoMinMs": { t: "Descartar respuestas más rápidas de", u: "ms", cero: "No descartar",
-      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto se descartan las inferiores a 150 ms (adaptación).", libre: true },
-      why: "Respuestas por debajo de 100–200 ms no pueden haber procesado la palabra: son anticipaciones. Si activa un recorte, 150 ms es un punto de partida frecuente." },
+      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto se descartan las inferiores a 150 ms (decisión de ingeniería de esta aplicación, sin referencia bibliográfica verificada).", libre: true },
+      why: "Una respuesta casi inmediata a la palabra no puede basarse en haberla leído: es una anticipación. El umbral de 150 ms es un criterio de esta aplicación, no una norma publicada; fíjelo antes de recoger datos y aplíquelo igual a todas las personas. 0 desactiva el descarte." },
     "respuesta.tiempoMaxMs": { t: "Descartar respuestas más lentas de", u: "ms", cero: "No descartar",
-      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto se descartan las inferiores a 150 ms (adaptación).", libre: true },
-      why: "Respuestas muy lentas suelen deberse a distracciones. Valores típicos: 2000–3000 ms. Recortar reduce el ruido, pero hágalo igual para todas las personas." },
+      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto no se descarta ninguna por lentitud.", libre: true },
+      why: "Las respuestas muy lentas pueden deberse a distracciones. No hay un valor único establecido: si activa un límite, decídalo antes de ver los datos y aplíquelo por igual a todas las personas; la ventana de respuesta ya limita el máximo." },
     "explicita.puntos": { t: "Puntos de la escala explícita", u: "puntos",
-      ref: { v: 7, txt: "El artículo no indica los puntos; 7 es el estándar del diferencial semántico (Osgood et al., 1957).", libre: true },
+      ref: { v: 7, txt: "El artículo no indica los puntos; 7 es una convención habitual del diferencial semántico (Osgood, Suci y Tannenbaum, 1957; no verificada en esta revisión).", libre: true },
       why: "5 puntos simplifican la respuesta; 9 añaden matiz a costa de tiempo. 7 es la opción más habitual." },
   };
   const fmtSlider = (k, v) => { const sp = SLIDERS[k]; return v === 0 && sp.cero ? sp.cero : `${v}${sp.u === "%" ? " %" : sp.u ? " " + sp.u : ""}`; };
@@ -183,7 +183,7 @@
           <option value="ia"${c.origen === "ia" ? " selected" : ""} data-d="Fotografías sintéticas generadas con IA: cada persona aparece en cuatro posturas (rostro frontal, de perfil, de pie y sentada). Sirven para probar la tarea; no sustituyen a fotografías reales.">Imágenes de prueba (generadas con IA)</option>
           <option value="defecto"${c.origen === "defecto" ? " selected" : ""}${tieneDefecto(c.id) ? "" : " disabled"} data-d="Cuatro siluetas ilustrativas (rostro frontal, de perfil, de pie y sentado).">Siluetas ilustrativas</option>
           <option value="propio"${c.origen === "propio" ? " selected" : ""} data-d="Sus propias fotografías, agrupadas por persona y postura. Para replicar el estudio, suba cuatro por persona: rostro frontal, de perfil, cuerpo de pie y sentado.">Fotografías subidas por el investigador</option></select>
-        ${c.origen === "ia" ? `<label class="cl" for="cj${i}">Persona de las imágenes de prueba</label><select id="cj${i}" data-cat="juego">${Object.entries(M.PERSONAS).map(([v, q]) => `<option value="${v}"${c.juego === v ? " selected" : ""}>${q.nombre} (4 posturas)</option>`).join("")}</select>` : ""}
+        ${c.origen === "ia" ? `<label class="cl" for="cj${i}">Persona de las imágenes de prueba</label><select id="cj${i}" data-cat="juego">${Object.entries(M.PERSONAS).filter(([, q]) => !q.privada || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)).map(([v, q]) => `<option value="${v}"${c.juego === v ? " selected" : ""}>${q.nombre} (4 posturas)</option>`).join("")}</select>` : ""}
         ${c.origen === "propio" ? `<div class="subir"><button type="button" class="btn-c" data-cat="subir">Subir imágenes…</button><span class="cuenta">JPG, PNG, WebP, SVG o ZIP · por persona y postura</span></div>` : ""}
         <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" loading="lazy" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
         <p class="ayuda">${ims.length} imagen(es) · ${new Set(ims.map(m => m.persona)).size} persona(s)${c.origen === "ia" ? " · sintéticas, solo para probar la tarea" : ""}${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
@@ -498,7 +498,7 @@
     const semilla = cfgSnap.estructura.semilla.trim() || String(Math.floor(Math.random() * 2 ** 31));
     const rng = M.mulberry32(M.hashSemilla(semilla));
     const imagenes = Object.fromEntries(M.activas(cfgSnap).map(c => [c.id, urlsDe(c)]));
-    const lados = M.asignaLados(cfgSnap, rng);
+    const lados = M.asignaLados(cfgSnap, rng, ($("#pId").value || "").trim());
     const bloques = M.construyeSesion(cfgSnap, imagenes, rng);
     const total = bloques.reduce((a, b) => a + b.ensayos.length, 0);
     const s = {
