@@ -1,0 +1,115 @@
+# Aspectos pendientes y recomendaciones fundamentadas
+
+Documento vivo. Reúne los asuntos que siguen abiertos en mediaPriming y, para cada decisión científica, una **recomendación sustentada únicamente en literatura publicada y verificada**. Principio rector fijado por el usuario: no se adoptan decisiones que carezcan de respaldo académico. Cuando no hay respaldo verificado, el texto lo indica con `[GAP-CITA]` (falta referencia verificada), `[GAP-DATO]` (falta dato empírico propio) o `[INFERENCIA]` (razonamiento del desarrollador, no hallazgo publicado). Ninguna de esas tres categorías debe convertirse en decisión sin que el usuario la valide.
+
+Estado: 2026-12-13. Fecha de la verificación bibliográfica: misma fecha, mediante búsqueda en Consensus (título, autores, año y revista tal como los devuelve la base). No se pudo contrastar con Scite (requiere plan de pago) ni con Crossref (bloqueado por el proxy), de modo que **volumen, páginas y DOI no se citan** y deben completarse antes de cualquier publicación.
+
+## 0. Hallazgo previo que condiciona todo lo demás
+
+La literatura sobre medidas de priming secuencial advierte de una validez predictiva modesta y de una fiabilidad individual limitada. La metaanálisis de Cameron, Brown-Iannuzzi y Payne (2012, *Personality and Social Psychology Review*; 167 estudios) obtuvo asociaciones medias de r = .28 con la conducta y r = .20 con las actitudes explícitas. Bar-Anan y Nosek (*Behavior Research Methods*, publicación en línea de 2013; N = 23 413) situaron el priming evaluativo en el último lugar de siete medidas indirectas en calidad psicométrica. Hedge, Powell y Sumner (*Behavior Research Methods*, 2018) documentan la «paradoja de la fiabilidad»: tareas de tiempo de reacción que producen efectos robustos en el grupo pueden ofrecer fiabilidad test-retest baja para diferencias individuales. Parsons, Kruijt y Fox (2019, *Advances in Methods and Practices in Psychological Science*) proponen informar siempre la fiabilidad (división en mitades con remuestreo, ICC) de cada medida cognitivo-conductual.
+
+**Consecuencia para el diseño.** mediaPriming debe declararse adaptación no certificada del procedimiento de McNulty, Olson, Meltzer y Shaffer (2013), y el índice individual (TR negativas − TR positivas tras la pareja) no debe usarse para diagnóstico ni decisión sobre una persona o pareja concreta. Esto ya figura en el modal «Alcance y límites». Cualquier uso con muestra debe estimar la fiabilidad propia (véase 8).
+
+## 1. Diseño de estímulos (pareja, uno mismo, desconocidos)
+
+**Estado.** Preset por defecto: lote A de imágenes generadas (Mujer A pareja, Hombre A yo, Mujer B desconocidos). La categoría 3 es control y coincide en sexo con la pareja; «uno mismo» es opcional.
+
+**Recomendación.** Mantener el procedimiento original (prime de pareja frente a rostros de otras personas atractivas del sexo opuesto al participante), porque es la operacionalización publicada por McNulty et al. (2013) y por el mismo laboratorio en McNulty, Baker y Olson (2014) y Hicks et al. (2016). Los parámetros concretos (300 ms, 3 bloques × 48 ensayos) proceden de esas fuentes, ya citadas en `docs/recomendaciones-y-referencias.md`. Para estudios con muestra, el estímulo debe tratarse como **factor aleatorio**: Judd, Westfall y Kenny (2012, *Journal of Personality and Social Psychology*) y Westfall, Kenny y Judd (2014, *Journal of Experimental Psychology: General*) muestran que analizar solo participantes, con estímulos fijos, sesga la inferencia, y que la potencia en diseños cruzados no tiende a 1 al aumentar participantes, sino a un máximo determinado por la muestra de estímulos. Aplicado a este diseño, un único rostro por categoría equivale a una muestra de estímulos de tamaño uno: `[INFERENCIA]` que **la generalización a «parejas» exige varias parejas (estímulos distintos) por categoría**, y que el uso de fotos reales de una sola pareja (Manolo/Cristina) es un estudio de caso, no confirmatorio.
+
+**Decisión pendiente del usuario.** Si el objetivo es una demostración o estudio de caso, el estado actual es suficiente. Si es investigación con muestra, hay que fijar cuántas parejas y cuántos desconocidos por participante; la propuesta técnica sería simular la potencia con las herramientas de Judd et al. (2016, *Annual Review of Psychology*, según la base consultada) y Kumle et al. (2021, *Behavior Research Methods*) antes de reclutar.
+
+## 2. Estimando primario y modelo estadístico
+
+**Estado.** El índice por sesión es el contraste TR(negativas) − TR(positivas) tras la pareja, con contraste frente a control opcional.
+
+**Recomendación.** Para análisis de grupo, **modelo lineal mixto con participantes y palabras (y, si procede, imágenes) como efectos aleatorios cruzados**, conforme a Judd et al. (2012) y Westfall et al. (2014). Kumle et al. (2021) ofrecen un tutorial de potencia por simulación en R, utilizable también para decidir cuántas palabras y estímulos se necesitan. `[GAP-CITA]`: no se ha verificado todavía una referencia sobre la estructura aleatoria máxima justificable (Barr et al. 2013 y Matuschek et al. 2017 son candidatas, **sin verificar**), ni sobre la equivalencia del índice bruto frente al contraste con control en priming evaluativo. Hasta resolverlo, el informe debe presentar **ambos** y no privilegiar uno.
+
+## 3. Recorte de tiempos de reacción y de errores
+
+**Estado.** Exclusión de sesión con errores ≥ 20 % (de las fuentes del laboratorio); sin recorte de TR confirmatorio.
+
+**Recomendación.** Declarar la regla de recorte **antes** de ver datos. Ratcliff (1993, *Psychological Bulletin*) discute el tratamiento de valores atípicos en TR, y la simulación de Berger y Kiefer (2021, *Frontiers in Psychology*) indica que los métodos de exclusión basados en desviaciones típicas producen sesgos pequeños y que no excluir nada produce el mayor sesgo. De ello se deriva `[INFERENCIA]` que conviene preinscribir un criterio de exclusión (por ejemplo, umbral absoluto más criterio relativo), pero **el umbral numérico concreto no está respaldado** por una fuente verificada para esta tarea: `[GAP-CITA]` para el umbral; `[GAP-DATO]` hasta tener datos de piloto. No fijar el recorte como valor por defecto confirmatorio sin ese paso.
+
+## 4. Contrabalanceo y orden
+
+**Estado.** Orden aleatorizado por semilla; contrabalanceo de mano y de lista de palabras no implementado.
+
+**Recomendación.** Contrabalancear la asignación de teclas a valencia entre participantes es práctica estándar para evitar confundir el efecto con la mano dominante. `[GAP-CITA]`: no hay referencia verificada en esta sesión que respalde la práctica para esta tarea; se registra como `[INFERENCIA]` de buena práctica experimental y queda pendiente de cita. Implementable en código una vez el usuario confirme.
+
+## 5. Palabras: frecuencia léxica y licencia
+
+**Estado.** Las 8 + 8 palabras proceden de las normas de Stadthagen-González et al. (2017) (`docs/palabras-normas.md`); la licencia del CSV no está verificada y no se redistribuye.
+
+**Recomendación.** Verificar que los dos conjuntos (positivas, negativas) estén **igualados en frecuencia y longitud** con una fuente de frecuencia en español revisada por pares: la base de subtítulos SUBTLEX-ESP (Cuetos et al., 2011, *Psicológica*; 41 millones de palabras, validada con dos megaestudios de decisión léxica y denominación) y el repositorio EsPal (Duchon et al., 2013, *Behavior Research Methods*), que ofrece frecuencia, vecindad ortográfica y valoraciones subjetivas en español. Acción técnica: añadir en `docs/palabras-normas.md` las frecuencias de las 16 palabras con esas fuentes y comprobar que no difieren entre valencias. `[GAP-DATO]`: la comprobación aún no se ha ejecutado.
+
+## 6. Medida explícita y modalidad
+
+**Estado.** No hay medida explícita validada; teclado de escritorio como modalidad principal.
+
+**Recomendación.** Cameron et al. (2012) y Bar-Anan y Nosek (2013) hacen de la comparación implícito-explícito un resultado central de la literatura; por ello, cualquier estudio sustantivo debería incluir una **medida explícita de satisfacción o actitud hacia la relación** con propiedades psicométricas documentadas en español. `[GAP-CITA]`: no se ha verificado ninguna escala concreta; no se incluirá ninguna hasta hacerlo. La modalidad táctil no se recomienda para confirmatorio porque no hay validación de latencias comparable: la evidencia sobre precisión temporal de navegadores y dispositivos (Anwyl-Irvine et al., *Behavior Research Methods*, 2020 según la base; Bridges et al., 2020, *PeerJ*) refuerza que **la temporización debe medirse en el propio equipo**, lo que mediaPriming ya hace con la calibración del refresco.
+
+## 7. Temporización e instrumental
+
+**Estado.** Calibración de 90 intervalos con criterio de estabilidad ≤ 5 % de intervalos > 1,5 × mediana, y cobertura ≥ 75 % por celda (ambos **provisionales**).
+
+**Recomendación.** Mantener ambos criterios como provisionales y validarlos con **piloto de temporización con fotodiodo** (instrumental, a cargo de personas). Bridges et al. (2020) subrayan que la propia medición de la temporización por parte del investigador es necesaria. `[GAP-DATO]`: ninguna de las dos cifras tiene respaldo publicado; son decisiones de ingeniería y así se declaran.
+
+## 8. Fiabilidad y validez del índice
+
+**Recomendación.** Informar la fiabilidad de división en mitades con remuestreo y el ICC de cada contraste, siguiendo a Parsons et al. (2019), y no interpretar diferencias individuales si la fiabilidad es baja (Hedge et al., 2018). Acción técnica propuesta: añadir al paquete de resultados el cálculo de división en mitades por sesión (con una sola sesión por persona solo es posible fiabilidad interna; el test-retest requiere dos sesiones). `[GAP-DATO]`.
+
+## 9. Preinscripción y flujo del investigador
+
+**Recomendación.** Preinscribir hipótesis, criterios de exclusión, estimando y análisis antes de recoger datos confirmatorios (Nosek et al., 2018, *PNAS*; Hardwicke et al., 2023, *Nature Human Behaviour*); si se busca publicación, el formato de Informe Registrado (Chambers et al., 2021, *Nature Human Behaviour*) traslada la revisión al diseño. Acción pendiente del usuario: elegir plataforma de registro y redactar el plan con los puntos 1–5 y 8 resueltos.
+
+## 10. Ética, protección de datos y consentimiento
+
+**Estado.** Consentimiento con marca temporal, seudonimización, copia local sin servidor.
+
+**Recomendación.** Obtener informe favorable de un comité de ética y revisar el cumplimiento del RGPD (datos de imagen de personas identificables y datos sobre la relación de pareja) antes de recoger datos reales. `[GAP-CITA]`: no se cita aquí normativa; la validación corresponde al delegado de protección de datos de la institución. Para las fotografías reales de Cristina: confirmación escrita de consentimiento (acción del usuario).
+
+## 11. Código aún no escrito (sin dependencia de literatura)
+
+Hash SHA-256 de imágenes y manifiesto; eliminación de metadatos EXIF y rechazo de SVG; pruebas de fuzzing del ZIP; máquina de estados explícita de la tarea; diccionario de variables exportado; verificador independiente en R o Python; selectores accesibles; códigos de participante preasignados. Detalle en `docs/auditoria-integral-2026-12-13.md` y `docs/auditoria-mp3-2026-12-13.md`.
+
+## 12. Acciones del usuario en GitHub
+
+Proteger la rama `main`; solicitar al soporte de GitHub la purga de `refs/pull/*` antiguas que aún resuelven SHA con fotografías; confirmar con Cristina el uso de su imagen.
+
+## 13. Referencias verificadas (título, autores, año y revista según Consensus)
+
+Anwyl-Irvine, Dalmaijer, Hodges y Evershed (2020 según la base; autores tal como figuran en la verificación previa). *Realistic precision and accuracy of online experiment platforms, web browsers, and devices*. Behavior Research Methods.
+
+Bar-Anan y Nosek (publicación en línea 2013). *A comparative investigation of seven indirect attitude measures*. Behavior Research Methods.
+
+Berger y Kiefer (2021). *Comparison of different response time outlier exclusion methods: A simulation study*. Frontiers in Psychology.
+
+Bridges, Pitiot, MacAskill y Peirce (2020). *The timing mega-study: Comparing a range of experiment generators, both lab-based and online*. PeerJ.
+
+Cameron, Brown-Iannuzzi y Payne (2012). *Sequential priming measures of implicit social cognition: A meta-analysis of associations with behavior and explicit attitudes*. Personality and Social Psychology Review.
+
+Cuetos et al. (2011). *SUBTLEX-ESP: Spanish word frequencies based on film subtitles*. Psicológica.
+
+Duchon et al. (2013). *EsPal: One-stop shopping for Spanish word properties*. Behavior Research Methods.
+
+Hardwicke et al. (2023). *Reducing bias, increasing transparency and calibrating confidence with preregistration*. Nature Human Behaviour.
+
+Hedge, Powell y Sumner (2018). *The reliability paradox: Why robust cognitive tasks do not produce reliable individual differences*. Behavior Research Methods.
+
+Judd, Westfall y Kenny (2012). *Treating stimuli as a random factor in social psychology…* (título completo por verificar). Journal of Personality and Social Psychology.
+
+Judd, Westfall y Kenny (2016 según la base). *Experiments with more than one random factor: Designs, analytic models, and statistical power*. Annual Review of Psychology.
+
+Kumle et al. (2021). *Estimating power in (generalized) linear mixed models: An open introduction and tutorial in R*. Behavior Research Methods.
+
+Nosek et al. (2018). *The preregistration revolution*. Proceedings of the National Academy of Sciences.
+
+Parsons, Kruijt y Fox (2019). *Psychological science needs a standard practice of reporting the reliability of cognitive-behavioral measurements*. Advances in Methods and Practices in Psychological Science.
+
+Ratcliff (1993). *Methods for dealing with reaction time outliers*. Psychological Bulletin.
+
+Westfall, Kenny y Judd (2014). *Statistical power and optimal design in experiments in which samples of participants respond to samples of stimuli*. Journal of Experimental Psychology: General.
+
+Chambers et al. (2021). *The past, present and future of Registered Reports*. Nature Human Behaviour.
+
+Nota de método: autores secundarios, coautores y años exactos de algunas entradas se transcriben de lo devuelto por la base y deben comprobarse contra el original antes de publicar. Referencias mencionadas como candidatas pero **no verificadas** (Barr et al., 2013; Matuschek et al., 2017) no deben citarse todavía.
