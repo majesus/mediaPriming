@@ -13,7 +13,7 @@ Abra `index.html` desde cualquier alojamiento estático (o `python3 -m http.serv
 | Bloques | 1 de orientación (prime neutro de asteriscos, 315 ms) + 2 con primes fotográficos |
 | Ensayos | 48 por bloque (16 palabras × 3 categorías de prime; en orientación, cada palabra 3 veces) |
 | Palabras | 8 positivas + 8 negativas, en orden aleatorio |
-| Primes | Pareja, uno mismo y desconocidos atractivos de sexo opuesto; 4 orientaciones (rostro frontal, de perfil, cuerpo de pie y sentado), 300 ms |
+| Primes | Pareja y desconocidos atractivos de sexo opuesto como control; «uno mismo» es opcional (el artículo no lo describe como prime); 4 orientaciones (rostro frontal, de perfil, cuerpo de pie y sentado), 300 ms |
 | Tarea | Clasificar la palabra como positiva o negativa lo más rápido posible |
 | Índice | TR(negativas) − TR(positivas) tras la pareja; más positivo = evaluación automática más positiva |
 | Exclusión | Errores ≥ 20 % de los ensayos |
