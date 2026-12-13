@@ -14,7 +14,7 @@ jobs:
       - run: sh scripts/comprueba-sin-fotos.sh
       - run: node --check assets/js/motor.js && node --check assets/js/app.js && node --check assets/js/subida.js && node --check assets/js/selectores.js
       - run: node --test tests/motor.test.js
-      - run: npm install --no-save --no-audit --no-fund playwright-core
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.66.0
       - run: node -e "require('fs').writeFileSync('node_modules/playwright.js','module.exports=require(\"playwright-core\")')"
       - run: CHROME=$(command -v google-chrome || command -v chromium) node tests/e2e.mjs
   deploy:

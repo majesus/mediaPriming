@@ -65,6 +65,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 25 | Retirada de fotos personales del repositorio público y bloqueo en CI (PR 26). |
 | 26 | Auditoría integral: motor, elegibilidad, entrada y configuración (PR 27) y trazabilidad de sesión (este bloque); estado por incidencia en `docs/auditoria-integral-2026-12-13.md`. |
 | 27 | Purga del historial de `main` (fotos personales) con el repositorio público; endurecimiento del lector ZIP, paquete JSON y copia local en IndexedDB (PR 29); modo participante, configuración en borrador y campos numéricos (PR 30); progreso oculto por defecto, lista previa, pantalla completa y registro de redimensionado (PR 31). Pendientes exactos al final de `docs/auditoria-integral-2026-12-13.md`. |
+| 28 | Tercera auditoría (MP3-01…42): elegibilidad estricta y cobertura por celda, seudonimización de personas con fotos propias, calibración estable, pulsaciones previas y tardías, borrador con fotografías, importación estricta y textos prudentes (PR 34 y 35). Estado por incidencia en `docs/auditoria-mp3-2026-12-13.md`. Criterios de 75 % de cobertura y 5 % de intervalos perdidos: provisionales, a ajustar con el piloto. |
 
 ## 6. Pruebas y despliegue
 
