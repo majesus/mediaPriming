@@ -200,3 +200,13 @@ test("detectaPostura reconoce las compuestas antes que las genéricas", () => {
   assert.equal(d("cuerpo-sentado.png"), "sentado");
   assert.equal(d("IMG_0042.jpg"), "");
 });
+
+test("asignación por código: pares a la derecha, impares a la izquierda, reparto 50/50 con códigos consecutivos", () => {
+  const cfg = M.crearConfig(); cfg.respuesta.asignacion = "por-codigo";
+  assert.equal(M.asignaLados(cfg, () => 0.1, "P-02").pos, "der");
+  assert.equal(M.asignaLados(cfg, () => 0.1, "P-03").pos, "izq");
+  const pos = Array.from({ length: 40 }, (_, i) => M.asignaLados(cfg, () => 0.1, `P-${i + 1}`).pos);
+  assert.equal(pos.filter(x => x === "der").length, 20);
+  assert.ok(["der", "izq"].includes(M.asignaLados(cfg, () => 0.1, "sin-digitos").pos));
+  assert.equal(M.normalizaConfig({ respuesta: { asignacion: "por-codigo" } }).respuesta.asignacion, "por-codigo");
+});

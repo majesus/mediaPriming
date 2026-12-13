@@ -17,7 +17,7 @@
   const PERSONAS = Object.freeze({
     mujerA: { nombre: "Mujer A", dir: "ia" }, hombreA: { nombre: "Hombre A", dir: "ia" },
     mujerB: { nombre: "Mujer B", dir: "ia" }, hombreB: { nombre: "Hombre B", dir: "ia" },
-    mujerP: { nombre: "Mujer, archivo del investigador", dir: "propias" }, hombreP: { nombre: "Hombre, archivo del investigador", dir: "propias" },
+    mujerP: { nombre: "Mujer, archivo del investigador", dir: "propias", privada: true }, hombreP: { nombre: "Hombre, archivo del investigador", dir: "propias", privada: true },
   });
   const LEGADO = { mujer: "mujerP", hombre: "hombreP", mujer2: "mujerB", hombre2: "hombreB", desconocidos: "mujerB" };
 
@@ -137,7 +137,7 @@
       const v = Number(cfg[a][b]);
       cfg[a][b] = Math.min(mx, Math.max(mn, Number.isFinite(v) ? Math.round(v) : DEFAULTS[a][b]));
     }
-    const ENUMS = { "estructura.aleatorizacion": ["completa", "pasadas", "fija"], "respuesta.asignacion": ["alternar", "positivo-derecha", "positivo-izquierda"], "respuesta.botones": ["auto", "siempre", "nunca"] };
+    const ENUMS = { "estructura.aleatorizacion": ["completa", "pasadas", "fija"], "respuesta.asignacion": ["alternar", "positivo-derecha", "positivo-izquierda", "por-codigo"], "respuesta.botones": ["auto", "siempre", "nunca"] };
     for (const [k, vals] of Object.entries(ENUMS)) { const [a, b] = k.split("."); if (!vals.includes(cfg[a][b])) cfg[a][b] = DEFAULTS[a][b]; }
     for (const k of ["teclaIzq", "teclaDer"]) cfg.respuesta[k] = String(cfg.respuesta[k]).slice(0, 12) || DEFAULTS.respuesta[k];
     if (![5, 7, 9].includes(cfg.explicita.puntos)) cfg.explicita.puntos = DEFAULTS.explicita.puntos;
@@ -297,9 +297,16 @@
     return bloques;
   }
 
-  function asignaLados(cfg, rng) {
+  /* "por-codigo": contrabalanceo exacto sin servidor; el lado positivo depende de la paridad de la parte numérica del
+     código de participante (si no hay dígitos, de la paridad de su hash). Con códigos consecutivos resulta 50/50. */
+  function ladoPorCodigo(codigo) {
+    const d = String(codigo || "").match(/\d+/g);
+    const n = d ? Number(d[d.length - 1]) : hashSemilla(String(codigo || ""));
+    return Number.isFinite(n) && n % 2 === 0;
+  }
+  function asignaLados(cfg, rng, codigo) {
     const a = cfg.respuesta.asignacion;
-    const posDer = a === "positivo-derecha" ? true : a === "positivo-izquierda" ? false : rng() < 0.5;
+    const posDer = a === "positivo-derecha" ? true : a === "positivo-izquierda" ? false : a === "por-codigo" ? ladoPorCodigo(codigo) : rng() < 0.5;
     return { pos: posDer ? "der" : "izq", neg: posDer ? "izq" : "der" };
   }
 
@@ -412,7 +419,7 @@
     const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores", "n_tiempo_agotado", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "indice_principal_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "vias", "tactil", "semilla", "lado_positivo"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "indice_principal_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
       const z = validas.length >= 3 && r.elegible && sd > 0 ? (r.principal.indice - m) / sd : "";
@@ -420,7 +427,7 @@
         ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
         ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal ? r.principal.indice - c.indice : ""; }),
         r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", z, r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
-        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
+        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
     }
     return "﻿" + f.join("\r\n") + "\r\n";
   }
@@ -455,7 +462,7 @@
 
   const API = {
     ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
-    activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados,
+    activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
     RANGOS, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
