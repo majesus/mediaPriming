@@ -220,3 +220,8 @@ body.en-tarea{overflow:hidden}
 .linea .s-fij{min-width:76px}
 .linea .seg>span{white-space:nowrap}
 @media (max-width:300px){.linea .s-pri{min-width:70px}.linea .s-fij{min-width:60px}.linea .seg b{font-size:17px}}
+
+/* Tabla de resultados: cabeceras y celdas numéricas centradas */
+#tablaRes th:not(.fnom):not(:first-child),#tablaRes td{text-align:center;padding-left:6px;padding-right:6px}
+#tablaRes th[scope=col]{vertical-align:bottom}
+#tablaRes th[scope=col]:first-child{text-align:left}

@@ -749,7 +749,7 @@
     <div class="panel d"><div class="panelhead"><h2>05 / Resultados por categoría</h2></div>
       <div class="tabla-envuelta"><table id="tablaRes"><caption class="sr">Tiempos de reacción medios e índice por categoría de prime</caption><thead><tr><th scope="col">Imagen</th><th scope="col" class="num">TR neg.</th><th scope="col" class="num">TR pos.</th><th scope="col" class="num">Índice</th><th scope="col" class="num">± IC 95 %</th><th scope="col" class="num">n neg + pos</th></tr></thead><tbody>
       ${filas.map(x => `<tr><th scope="row" class="fnom">${esc(x.nombre)}${x.principal ? " ★" : ""}</th><td class="num">${fmt(x.trNeg)}</td><td class="num">${fmt(x.trPos)}</td><td class="num"><b>${signo(x.indice)}</b></td><td class="num">${Number.isFinite(x.ic95) ? "± " + fmt(x.ic95) : "—"}</td><td class="num">${x.nNeg} + ${x.nPos}</td></tr>`).join("")}</tbody></table></div>
-      <p class="hint">Tiempos en milisegundos. las categorías sin ★ son de comparación: permiten comprobar si el efecto es específico de la categoría principal (★).</p></div>
+      <p class="hint">Tiempos en milisegundos. Las categorías sin ★ son de comparación: permiten comprobar si el efecto es específico de la categoría principal (★).</p></div>
 
     <div class="calidad"><div class="panelhead"><h2>06 / Calidad de los datos</h2></div>
       <div class="kpis">
