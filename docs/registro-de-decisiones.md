@@ -68,6 +68,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 28 | Tercera auditoría (MP3-01…42): elegibilidad estricta y cobertura por celda, seudonimización de personas con fotos propias, calibración estable, pulsaciones previas y tardías, borrador con fotografías, importación estricta y textos prudentes (PR 34 y 35). Estado por incidencia en `docs/auditoria-mp3-2026-12-13.md`. Criterios de 75 % de cobertura y 5 % de intervalos perdidos: provisionales, a ajustar con el piloto. |
 | 29 | Aspectos pendientes con recomendaciones fundamentadas únicamente en literatura verificada: `docs/pendientes-y-recomendaciones.md`. Lo no respaldado queda marcado `[GAP-CITA]`, `[GAP-DATO]` o `[INFERENCIA]` y no se convierte en decisión sin validación del usuario. |
 | 30 | Alcance: **estudio de caso** (decisión del usuario, 2026-12-13). Potencia, modelo mixto de grupo y preinscripción dejan de ser requisitos; análisis intraparticipante e ilustrativo. Pendiente: escala explícita validada (sin respuesta). Ver `docs/pendientes-y-recomendaciones.md`. |
+| 31 | Escala explícita: el artículo de McNulty (2013) describe un diferencial semántico de 15 pares (ref. Osgood et al., 1957) pero publica solo dos pares y no los puntos; el resto está en el suplemento, aún sin obtener. Los 15 pares de la aplicación no se atribuyen al estudio. |
 
 ## 6. Pruebas y despliegue
 
