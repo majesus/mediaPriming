@@ -249,6 +249,11 @@
     if (rp.tiempoMaxMs > 0 && rp.tiempoMaxMs <= rp.tiempoMinMs) errores.push("El límite superior de tiempo de respuesta debe ser mayor que el inferior.");
     if (cfg.tiempos.ventanaMs > 0 && rp.tiempoMinMs >= cfg.tiempos.ventanaMs) errores.push("El límite inferior de tiempo de respuesta debe ser menor que la ventana de respuesta: ningún ensayo sería válido.");
     if (cfg.tiempos.ventanaMs > 0 && rp.tiempoMaxMs > cfg.tiempos.ventanaMs) avisos.push("El límite superior de tiempo de respuesta excede la ventana de respuesta; no tendrá efecto.");
+    if (cats.length && cats.some(c => c.principal)) {
+      const em = ensayosPorBloque(cfg).medida, porCelda = (em / (cats.length * 2)) * cfg.estructura.bloquesMedida;
+      if (porCelda < MIN_VALIDOS_CELDA) avisos.push(`Con esta configuración cada celda del índice recibe ${Math.floor(porCelda)} ensayos: ninguna sesión podrá ser elegible para análisis (mínimo de ${MIN_VALIDOS_CELDA} ensayos válidos por valencia). Es adecuada solo como demostración.`);
+      else if (porCelda < MIN_VALIDOS_CELDA / (MIN_COBERTURA_CELDA_PCT / 100)) avisos.push(`Cada celda recibe ${Math.floor(porCelda)} ensayos: el mínimo de ${MIN_VALIDOS_CELDA} válidos exigiría una cobertura superior al ${MIN_COBERTURA_CELDA_PCT} %.`);
+    }
     if (ensayosTotales(cfg) > MAX_ENSAYOS) errores.push(`La sesión tiene más de ${MAX_ENSAYOS} ensayos; reduzca bloques, repeticiones, palabras o categorías.`);
     if (cfg.tiempos.primeMs < 17) avisos.push("Un prime inferior a un fotograma (≈ 17 ms a 60 Hz) puede no mostrarse.");
     if (cfg.tiempos.ventanaMs && cfg.tiempos.ventanaMs < 500) avisos.push("Una ventana de respuesta inferior a 500 ms generará muchos tiempos agotados.");
@@ -355,6 +360,12 @@
   }
   const mediana = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const MIN_VALIDOS_CELDA = 8;
+  /* Cobertura mínima de cada celda del estimando (criterio provisional de ingeniería, no norma psicométrica; ajustable tras el piloto). */
+  const MIN_COBERTURA_CELDA_PCT = 75;
+  const celdaOk = (n, esperados) => n >= MIN_VALIDOS_CELDA && (!esperados || (100 * n) / esperados >= MIN_COBERTURA_CELDA_PCT);
+  /* «investigacion_propias» solo si todas las categorías activas usan imágenes subidas por el investigador; en otro caso la sesión es de demostración o de estímulos de prueba. */
+  const datasetTipo = cfg => cfg.categorias.filter(c => c.activa).every(c => c.origen === "propio") ? "investigacion_propias" : "demo_o_prueba";
+  const origenPropio = (cfg, cat) => { const c = cfg.categorias.find(x => x.id === cat); return !!c && c.origen === "propio"; };
   /* Criterios de calidad temporal fijados a priori (ingeniería, no norma publicada): desviación del prime > 1,5 fotogramas (mínimo 20 ms) en más del 5 % de los ensayos de medida. */
   const TOL_FOTOGRAMAS = 1.5, MAX_PCT_FUERA_TOLERANCIA = 5;
 
@@ -380,7 +391,10 @@
     const ts = s.trials.filter(t => t.tipo !== "practica");
     const crit = ts.filter(t => t.tipo === "medida"), ori = ts.filter(t => t.tipo === "orientacion");
     const porCategoria = {};
-    for (const c of s.cfg.categorias.filter(c => c.activa)) porCategoria[c.id] = { id: c.id, nombre: c.nombre, principal: c.principal, ...indice(crit.filter(t => t.cat === c.id), r) };
+    for (const c of s.cfg.categorias.filter(c => c.activa)) {
+      const tc = crit.filter(t => t.cat === c.id);
+      porCategoria[c.id] = { id: c.id, nombre: c.nombre, principal: c.principal, ...indice(tc, r), esperadosNeg: tc.filter(t => t.val === "neg").length, esperadosPos: tc.filter(t => t.val === "pos").length };
+    }
     const errores = ts.filter(t => !t.acierto).length;
     const tasaErrores = ts.length ? (100 * errores) / ts.length : NaN;
     const excluido = r.umbralErrores > 0 && tasaErrores >= r.umbralErrores;
@@ -393,10 +407,14 @@
     if (excluido) elegibilidad.push(`errores ≥ ${r.umbralErrores} %`);
     if (!principal || !Number.isFinite(principal.indice)) elegibilidad.push("sin índice principal");
     else if (Math.min(principal.nNeg, principal.nPos) < MIN_VALIDOS_CELDA) elegibilidad.push(`menos de ${MIN_VALIDOS_CELDA} ensayos válidos por valencia`);
+    else if (!celdaOk(principal.nNeg, principal.esperadosNeg) || !celdaOk(principal.nPos, principal.esperadosPos))
+      elegibilidad.push(`cobertura inferior al ${MIN_COBERTURA_CELDA_PCT} % de los ensayos previstos en una celda del índice principal`);
     const reales = crit.map(t => t.primeMsReal).filter(Number.isFinite);
+    const sinTiempo = crit.length - reales.length;
     const p = s.refrescoMs || 16.7;
     const tol = Math.max(TOL_FOTOGRAMAS * p, 20), fuera = reales.length ? (100 * reales.filter(x => Math.abs(x - s.cfg.tiempos.primeMs) > tol).length) / reales.length : 0;
-    if (s.refrescoFiable === false) elegibilidad.push("refresco de pantalla no verificado");
+    if (s.refrescoFiable !== true) elegibilidad.push("refresco de pantalla no verificado o inestable");
+    if (sinTiempo > 0) elegibilidad.push(`${sinTiempo} ensayo(s) de medida sin tiempos de presentación registrados`);
     if (fuera > MAX_PCT_FUERA_TOLERANCIA) elegibilidad.push(`temporización del prime fuera de tolerancia en el ${Math.round(fuera)} % de los ensayos`);
     if ((s.interrupciones || []).length) elegibilidad.push(`${s.interrupciones.length} interrupción(es) durante la tarea`);
     if (new Set(s.vias || []).size > 1) elegibilidad.push("mezcla de modalidades de respuesta");
@@ -406,7 +424,7 @@
       trMedio: media(rtOk), trMediana: mediana(rtOk), nValidos: rtOk.length, motivos, elegible: !elegibilidad.length, motivoNoElegible: elegibilidad.join("; "),
       agotados: ts.filter(t => t.agotado).length, anticipados: ts.filter(t => t.respondido && Number.isFinite(t.rt) && r.tiempoMinMs > 0 && t.rt < r.tiempoMinMs).length,
       erroresRespuesta: ts.filter(t => t.respondido && !t.acierto).length, omisiones: ts.filter(t => !t.respondido).length,
-      tiempoFueraDeTolerancia: fuera,
+      tiempoFueraDeTolerancia: fuera, ensayosSinTiempo: sinTiempo, datasetTipo: datasetTipo(s.cfg),
       explicita: puntuaExplicita(s.explicita, s.cfg.explicita.puntos),
       temporizacion: {
         medianaPrimeMs: mediana(reales),
@@ -424,16 +442,23 @@
   }
   const fila = a => a.map(celda).join(",");
 
+  /* Las exportaciones analíticas no llevan los nombres de las personas fotografiadas: las categorías con imágenes propias se seudonimizan por orden de aparición. */
+  function seudonimosPersonas(s) {
+    const m = {}; let n = 0;
+    for (const t of s.trials) if (t.img && t.img.persona && origenPropio(s.cfg, t.cat) && !(t.cat + "|" + t.img.persona in m)) m[t.cat + "|" + t.img.persona] = `persona_${++n}`;
+    return m;
+  }
+  const personaExport = (s, t, ps) => origenPropio(s.cfg, t.cat) ? (ps[t.cat + "|" + (t.img.persona || "")] || "") : (t.img.persona || "");
   function csvEnsayos(sesiones) {
     const cab = ["sesion_id", "participante", "fecha_iso", "ensayo_global", "bloque", "tipo_bloque", "ensayo_en_bloque", "categoria_prime", "persona_prime", "postura_prime", "imagen_id", "imagen_prime",
       "palabra", "valencia", "lado_correcto", "lado_respondido", "via", "acierto", "tr_ms", "tiempo_agotado", "prime_ms_solicitado", "prime_ms_real",
-      "mascara_ms_real", "isi_ms_real", "soa_ms_real", "lado_positivo", "semilla", "respondido", "incluido_en_indice", "motivo_exclusion"];
+      "mascara_ms_real", "isi_ms_real", "soa_ms_real", "lado_positivo", "semilla", "respondido", "incluido_en_indice", "motivo_exclusion", "dataset_tipo", "sesion_elegible", "pulsaciones_previas", "respuesta_tardia_ms"];
     const f = [fila(cab)];
-    for (const s of sesiones) s.trials.forEach(t => f.push(fila([
-      s.id, s.participante, s.inicio, t.global, t.bloque, t.tipo, t.n, t.cat, t.img ? (t.img.persona || "") : "", t.img ? (t.img.postura || "") : "", t.img ? t.img.id : "", t.img ? t.img.nombre : "asteriscos", t.palabra,
+    for (const s of sesiones) { const elegible = resume(s).elegible ? 1 : 0, dt = datasetTipo(s.cfg), ps = seudonimosPersonas(s); s.trials.forEach(t => f.push(fila([
+      s.id, s.participante, s.inicio, t.global, t.bloque, t.tipo, t.n, t.cat, t.img ? personaExport(s, t, ps) : "", t.img ? (t.img.postura || "") : "", t.img ? t.img.id : "", t.img ? (origenPropio(s.cfg, t.cat) ? "foto_propia" : t.img.nombre) : "asteriscos", t.palabra,
       t.val === "pos" ? "positiva" : "negativa", t.ladoCorrecto, t.ladoRespondido, t.via, t.acierto ? 1 : 0, t.rt, t.agotado ? 1 : 0,
       t.primeMsSolicitado, t.primeMsReal, t.mascaraMsReal, t.isiMsReal, t.soaMsReal, s.lados && s.lados.pos, s.semilla,
-      t.respondido ? 1 : 0, t.tipo === "medida" && !clasificaEnsayo(t, s.cfg.respuesta) ? 1 : 0, t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta)])));
+      t.respondido ? 1 : 0, t.tipo === "medida" && !clasificaEnsayo(t, s.cfg.respuesta) ? 1 : 0, t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta), dt, elegible, t.pulsacionesPrevias ?? "", t.rtTardio ?? ""]))); }
     return "﻿" + f.join("\r\n") + "\r\n";
   }
 
@@ -443,16 +468,16 @@
     const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores_respuesta", "n_omisiones", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo", "cambios_tamano", "pantalla_px", "dpr", "pantalla_completa", "esquema", "version_app", "protocolo_sha256", "consentimiento_sha256", "consentimiento_momento"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo", "cambios_tamano", "pantalla_px", "dpr", "pantalla_completa", "esquema", "version_app", "protocolo_sha256", "consentimiento_sha256", "consentimiento_momento", "dataset_tipo", "n_ensayos_medida_sin_tiempo"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
       f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.anticipados, r.erroresRespuesta, r.omisiones, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
         ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
-        ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal && Math.min(c.nNeg, c.nPos) >= MIN_VALIDOS_CELDA && Math.min(r.principal.nNeg, r.principal.nPos) >= MIN_VALIDOS_CELDA ? r.principal.indice - c.indice : ""; }),
+        ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal && celdaOk(c.nNeg, c.esperadosNeg) && celdaOk(c.nPos, c.esperadosPos) && celdaOk(r.principal.nNeg, r.principal.esperadosNeg) && celdaOk(r.principal.nPos, r.principal.esperadosPos) ? r.principal.indice - c.indice : ""; }),
         r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
-        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos,
+        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === true ? 1 : s.refrescoFiable === false ? 0 : "", s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos,
         s.cambiosTamano || 0, s.pantalla ? `${s.pantalla.w}x${s.pantalla.h}` : "", s.pantalla ? s.pantalla.dpr : "", s.pantalla ? (s.pantalla.completa ? 1 : 0) : "",
-        s.esquema || "", s.versionApp || "", s.protocoloSha256 || "", (s.consentimiento && s.consentimiento.sha256) || "", (s.consentimiento && s.consentimiento.momento) || ""]));
+        s.esquema || "", s.versionApp || "", s.protocoloSha256 || "", (s.consentimiento && s.consentimiento.sha256) || "", (s.consentimiento && s.consentimiento.momento) || "", r.datasetTipo, r.ensayosSinTiempo]));
     }
     return "﻿" + f.join("\r\n") + "\r\n";
   }
@@ -465,14 +490,16 @@
   }
 
   /* Paquete canónico: un registro por sesión con configuración efectiva, hashes, todos los ensayos e interrupciones (sin nombres ni URL de imagen). */
+  const ps_ = (() => { let c = null, k = null; return s => (k === s ? c : (k = s, c = seudonimosPersonas(s))); })();
   function paqueteJson(sesiones, meta = {}) {
     const lim = v => (typeof v === "number" && !Number.isFinite(v) ? null : v);
     const ses = sesiones.map(s => ({
       id: s.id, participante: s.participante, inicio: s.inicio, fin: s.fin || null, completa: !!s.completa, recuperada: !!s.recuperada, esquema: s.esquema || null, version_app: s.versionApp || null,
       protocolo_sha256: s.protocoloSha256 || null, consentimiento: s.consentimiento || null, semilla: s.semilla, lados: s.lados, cfg: s.cfg,
-      dispositivo: { pantalla: s.pantalla || null, cambiosTamano: s.cambiosTamano || 0, refrescoMs: s.refrescoMs || null, refrescoFiable: s.refrescoFiable !== false, tactil: !!s.tactil, vias: s.vias || [], agente: s.agente || "" },
+      dispositivo: { pantalla: s.pantalla || null, cambiosTamano: s.cambiosTamano || 0, refrescoMs: s.refrescoMs || null, refrescoFiable: s.refrescoFiable === true ? true : s.refrescoFiable === false ? false : null, refrescoDetalle: s.refrescoDetalle || null, tactil: !!s.tactil, vias: s.vias || [], agente: s.agente || "" },
       interrupciones: s.interrupciones || [], explicita: s.explicita || null,
-      ensayos: s.trials.map(t => ({ ...t, img: t.img ? { id: t.img.id, persona: t.img.persona || null, postura: t.img.postura || null } : null, clasificacion: t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta) || "incluido" })),
+      dataset_tipo: datasetTipo(s.cfg),
+      ensayos: s.trials.map((t, i, arr) => ({ ...t, img: t.img ? { id: t.img.id, persona: personaExport(s, t, ps_(s)) || null, postura: t.img.postura || null } : null, clasificacion: t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta) || "incluido" })),
       resumen: resume(s),
     }));
     return JSON.stringify({ app: "mediaPriming", esquema: 2, exportado: new Date().toISOString(), ...meta, sesiones: ses }, (k, v) => lim(v), 1);
@@ -510,7 +537,7 @@
   const API = {
     ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
-    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, paqueteJson, fidelidad, puntuaExplicita, media,
+    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, MIN_COBERTURA_CELDA_PCT, celdaOk, datasetTipo, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, paqueteJson, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Motor = Object.freeze(API);

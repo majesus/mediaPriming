@@ -48,7 +48,7 @@
     const abierto = document.querySelector("details.ssel[open]");
     if (abierto) { e.preventDefault(); e.stopPropagation(); abierto.open = false; abierto.querySelector("summary").focus(); }
   }, true);
-  new MutationObserver(() => requestAnimationFrame(() => escanea())).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { if (document.body.classList.contains("en-tarea")) return; requestAnimationFrame(() => escanea()); }).observe(document.body, { childList: true, subtree: true });
   window.Selectores = { refresca: () => escanea() };
   escanea();
 })();
