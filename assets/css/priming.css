@@ -260,3 +260,5 @@ body.en-tarea{overflow:hidden}
 .flujo .rol.p{color:var(--dark)}
 .flujo .txt{font-size:14.5px;line-height:1.55;color:var(--dark)}
 @media(max-width:760px){.flujo li{grid-template-columns:1fr;gap:2px}}
+.col-izq{min-width:0}
+.modo-participante #pnlInvestigador{display:none!important}
