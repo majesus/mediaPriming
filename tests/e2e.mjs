@@ -47,22 +47,40 @@ async function ciclo(nombre, opts, movil) {
   await page.goto(url); await page.waitForSelector("#tablaFid tbody tr");
   assert.equal(await page.locator("#badgeFid").textContent(), "Réplica fiel");
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-01-estudio.png`, fullPage: true });
-  // menú de configuración (patrón mediaVOZ)
-  await page.click("#btnCfg"); assert.equal(await page.locator("#config").evaluate(d => d.open), true);
-  assert.equal(await page.getAttribute("#btnCfg", "aria-expanded"), "true");
-  await page.selectOption("#preset", "demo"); await page.fill("#c-it", "150"); await page.locator("#c-it").dispatchEvent("change");
-  await page.fill("#c-se", "semilla-test");
+  // panel de configuración: desliza desde la izquierda
+  await page.click("#btnCfg");
+  await page.waitForFunction(() => document.querySelector("#config").classList.contains("abierto"));
   await page.waitForTimeout(450);
-  // imágenes propias: subir dos siluetas a la categoría «Pareja» y guardar/abrir ajustes
-  await page.selectOption("#co0", "propio");
+  assert.equal(await page.locator("#config").evaluate(d => d.open), true);
+  assert.equal(await page.getAttribute("#btnCfg", "aria-expanded"), "true");
+  const caja = await page.locator("#config").boundingBox(); assert.ok(caja.x <= 1, "el panel nace en el borde izquierdo");
+  // ningún <select> nativo visible; sliders con rango válido
+  assert.equal(await page.locator("select:not(.ssel-native)").count(), 0, "todo select está sustituido por el selector de mediaESS");
+  const rangos = await page.evaluate(() => [...document.querySelectorAll("[data-slider] input[type=range]")].map(i => [+i.min, +i.max, +i.value]));
+  assert.ok(rangos.length >= 14 && rangos.every(([a, b, v]) => a < b && v >= a && v <= b), "sliders correctos");
+  const elige = async (id, texto) => { await page.locator(`#${id} + details.ssel > summary`).click(); await page.locator(`#${id} + details.ssel label`, { hasText: texto }).first().click(); };
+  await elige("preset", "Demostración breve");
+  await page.locator("#sl-tiempos-itiMs").fill("200");
+  assert.equal(await page.locator("#sl-tiempos-itiMs-o").textContent(), "200 ms");
+  await page.fill("#c-se", "semilla-test");
+  // imágenes propias: subir dos siluetas a la categoría «Pareja» y guardar ajustes
+  await elige("co0", "Fotografías subidas");
   await page.setInputFiles("#cf0", [raiz + "assets/primes/yo-frontal.svg", raiz + "assets/primes/yo-perfil.svg"]);
   assert.equal(await page.locator("#listaCat .cat").first().locator(".miniaturas img").count(), 2);
   assert.equal((await page.evaluate(() => __mediaPriming.propias.pareja)).length, 2);
   const [dc] = await Promise.all([page.waitForEvent("download"), page.click("#gcfg")]);
-  const json = JSON.parse(await readFile(await dc.path(), "utf8")); assert.equal(json.tiempos.itiMs, 150); assert.equal(json.categorias[0].origen, "propio");
-  await page.selectOption("#co0", "defecto");
+  const json = JSON.parse(await readFile(await dc.path(), "utf8")); assert.equal(json.tiempos.itiMs, 200); assert.equal(json.categorias[0].origen, "propio");
+  await elige("co0", "Siluetas por defecto");
+  // cambiar la diana y volver a la original
+  await page.locator("#listaCat .cat").nth(1).locator("input[data-cat=diana]").evaluate(e => e.click());
+  assert.equal(await page.evaluate(() => __mediaPriming.cfg.categorias.filter(c => c.diana).map(c => c.id).join()), "yo");
+  await page.locator("#listaCat .cat").nth(0).locator("input[data-cat=diana]").evaluate(e => e.click());
+  await page.locator("#config .cfg-body").evaluate(e => (e.scrollTop = 0)); await page.waitForTimeout(100);
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-02-config.png` });
-  await page.click("#config .config-close"); assert.equal(await page.locator("#config").evaluate(d => d.open), false);
+  await page.locator("#config .cfg-body").evaluate(e => (e.scrollTop = 1500)); await page.waitForTimeout(100);
+  if (capt) await page.screenshot({ path: `${capt}/${nombre}-02b-config.png` });
+  await page.click("#config .config-close");
+  await page.waitForFunction(() => !document.querySelector("#config").open);
   await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
   assert.equal(await page.locator("#btnIniciar").isDisabled(), true);
   await page.check("#consent"); assert.equal(await page.locator("#btnIniciar").isDisabled(), false);
@@ -83,7 +101,7 @@ async function ciclo(nombre, opts, movil) {
   assert.ok(Math.abs(media - 300) < 17, "duración media del prime ≈ 300 ms, real: " + media);
   assert.ok(ses[0].primeMed.every(x => Math.abs(x - 300) <= 34), "ningún prime se desvía más de 2 fotogramas");
   console.log(`${nombre}: ${ses[0].n} ensayos, prime medio ${media.toFixed(1)} ms, entrada ${ses[0].tactil ? "táctil" : "teclado"}`);
-  await page.waitForSelector("#titular"); if (capt) await page.screenshot({ path: `${capt}/${nombre}-06-resultados.png`, fullPage: true });
+  await page.waitForSelector(".hero-res"); if (capt) await page.screenshot({ path: `${capt}/${nombre}-06-resultados.png`, fullPage: true });
   const [d1] = await Promise.all([page.waitForEvent("download"), page.click("#dlEnsayos")]);
   const csv = (await readFile(await d1.path(), "utf8")); assert.ok(csv.split("\r\n").length >= 49); assert.match(csv, /TEST-/);
   const [d2] = await Promise.all([page.waitForEvent("download"), page.click("#dlResumen")]);
