@@ -369,7 +369,7 @@
       [refrescoFiable === true, refrescoFiable === true ? "Pantalla: refresco medido y estable en la última calibración." : refrescoFiable === false ? "Pantalla: refresco inestable o no medible; la sesión no será elegible." : "Pantalla: refresco aún sin medir (se mide al comenzar; hasta entonces no consta como verificado)."],
       [estadoLocal.ok !== false && !!globalThis.indexedDB, globalThis.indexedDB ? "Copia local: se guarda tras cada ensayo en este navegador (no sustituye a descargar los datos)." : "Copia local: no disponible en este navegador; descargue los datos al terminar."],
     ];
-    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length ? "Hay errores de configuración: corríjalos antes de entregar el equipo." : "Puede entregar el equipo. Esto es una adaptación no certificada."}</b><br>` + items.filter(([, t]) => !/^Consentimiento/.test(t)).map(([ok, t]) => `${ok ? "✓" : /^Estímulos|^Copia local/.test(t) ? "ℹ" : /^Protocolo|inestable/.test(t) ? "✗" : "○"} ${t}`).join("<br>");
+    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length ? "Hay errores de configuración: corríjalos antes de activar el modo participante." : "Puede activar el modo participante. Esto es una adaptación no certificada."}</b><br>` + items.filter(([, t]) => !/^Consentimiento/.test(t)).map(([ok, t]) => `${ok ? "✓" : /^Estímulos|^Copia local/.test(t) ? "ℹ" : /^Protocolo|inestable/.test(t) ? "✗" : "○"} ${t}`).join("<br>");
     $("#ayudaComenzar").textContent = v.errores.length ? "La configuración tiene errores; avise a la persona investigadora." : $("#consent").checked ? "Puede comenzar la tarea." : "Marque la confirmación de consentimiento para comenzar.";
   }
   $("#btnProbar").addEventListener("click", () => { const c = $("#consent"); c.scrollIntoView({ block: "center" }); c.focus(); });
@@ -428,8 +428,8 @@
   const dP = $("#mParticipante"); let modoDlg = "activa";
   function abreDlgPart(m) {
     modoDlg = m; $("#partActiva").hidden = m !== "activa"; $("#partSale").hidden = m !== "sale"; $("#partError").hidden = true;
-    $("#partEyebrow").textContent = m === "activa" ? "Modo participante" : "Salida del modo participante";
-    $("#partTitulo").textContent = m === "activa" ? "Entregar al participante" : "Salir del modo participante";
+    $("#partEyebrow").textContent = m === "activa" ? "Bloqueo de pantalla" : "Salida del modo participante";
+    $("#partTitulo").textContent = m === "activa" ? "Modo participante" : "Salir del modo participante";
     $("#partOk").textContent = m === "activa" ? "Activar modo participante" : "Salir";
     $("#partCuenta").textContent = m === "activa" ? "Las sesiones de esta pestaña se conservan." : "Se conservan las sesiones de esta pestaña.";
     $("#partClave").value = ""; $("#partClaveSal").value = "";
