@@ -101,3 +101,67 @@ test("una sola persona (pareja): las cuatro posturas se reparten por igual en 8 
   Array.from({ length: 8 }, c).forEach(x => (cuenta[x.postura] = (cuenta[x.postura] || 0) + 1));
   assert.deepEqual(Object.values(cuenta), [2, 2, 2, 2]);
 });
+
+/* ---- Auditoría: puntuación ---- */
+const ens = (val, rt, extra = {}) => ({ val, rt, respondido: rt !== null, acierto: true, agotado: false, ...extra });
+const rEnsayo = { soloAciertos: true, tiempoMinMs: 150, tiempoMaxMs: 0, umbralErrores: 20 };
+
+test("clasificaEnsayo: RT negativo, nulo, anticipado, error y agotado no puntúan; límites inclusivos", () => {
+  const c = t => M.clasificaEnsayo(t, rEnsayo);
+  assert.equal(c(ens("pos", -10)), "tiempo_invalido");
+  assert.equal(c(ens("pos", 0)), "tiempo_invalido");
+  assert.equal(c(ens("pos", NaN)), "tiempo_invalido");
+  assert.equal(c(ens("pos", 149)), "anticipado");
+  assert.equal(c(ens("pos", 150)), "");
+  assert.equal(c(ens("pos", 400, { acierto: false })), "error");
+  assert.equal(c(ens("pos", null, { agotado: true })), "tiempo_agotado");
+  assert.equal(M.clasificaEnsayo(ens("pos", 2001), { ...rEnsayo, tiempoMaxMs: 2000 }), "demasiado_lento");
+  assert.equal(M.clasificaEnsayo(ens("pos", 2000), { ...rEnsayo, tiempoMaxMs: 2000 }), "");
+});
+
+test("mediana de tamaño par es el promedio de los dos centrales", () => {
+  assert.equal(M.mediana([400, 800]), 600);
+  assert.equal(M.mediana([400, 600, 800]), 600);
+  assert.ok(Number.isNaN(M.mediana([])));
+});
+
+test("t975 coincide con los cuantiles exactos", () => {
+  assert.ok(Math.abs(M.t975(1) - 12.7062) < 1e-3);
+  assert.ok(Math.abs(M.t975(5) - 2.5706) < 1e-3);
+  assert.ok(Math.abs(M.t975(30) - 2.0423) < 1e-3);
+  assert.ok(Math.abs(M.t975(60) - 2.0003) < 1e-3);
+  assert.ok(Math.abs(M.t975(1e6) - 1.96) < 1e-3);
+  assert.ok(Number.isNaN(M.t975(0)) && Number.isNaN(M.t975(NaN)));
+});
+
+test("índice: +100 ms con signo correcto y sin IC con varianza nula", () => {
+  const ts = [...Array(8)].flatMap((_, i) => [ens("neg", 750 + i), ens("pos", 650 + i)]);
+  const r = M.indice(ts, rEnsayo);
+  assert.equal(r.indice, 100); assert.equal(r.nNeg, 8); assert.ok(r.ic95 > 0);
+  const cte = M.indice([...Array(8)].flatMap(() => [ens("neg", 750), ens("pos", 650)]), rEnsayo);
+  assert.equal(cte.indice, 100); assert.ok(Number.isNaN(cte.ic95));
+});
+
+function sesionFicticia(id, completa, delta, n = 8) {
+  const cfg = M.crearConfig();
+  const mk = (cat, d) => [...Array(n)].flatMap((_, i) => [ens("neg", 650 + d + (i % 3), { tipo: "medida", cat }), ens("pos", 650 + (i % 3), { tipo: "medida", cat })]);
+  return { id, participante: id, inicio: "2026-01-01T00:00:00Z", completa, cfg, trials: [...mk("pareja", delta), ...mk("desconocidos", 20)], lados: { pos: "izq" }, semilla: "x" };
+}
+
+test("las sesiones incompletas no contaminan la estandarización z", () => {
+  const ses = [sesionFicticia("a", true, 0), sesionFicticia("b", true, 100), sesionFicticia("c", true, 200), sesionFicticia("d", false, 5000)];
+  const filas = M.csvResumen(ses).trim().split("\r\n"), cab = filas[0].split(","), iz = cab.indexOf("indice_principal_z"), ie = cab.indexOf("elegible_analisis");
+  const z = filas.slice(1).map(f => f.split(","));
+  assert.equal(z[3][ie], "0"); assert.equal(z[3][iz], "");
+  assert.equal(Number(z[0][iz]).toFixed(2), "-1.00"); assert.equal(Number(z[2][iz]).toFixed(2), "1.00");
+});
+
+test("contraste pareja − control en el resumen: +80 ms", () => {
+  const filas = M.csvResumen([sesionFicticia("a", true, 100)]).trim().split("\r\n"), cab = filas[0].split(","), v = filas[1].split(",");
+  assert.equal(Number(v[cab.indexOf("contraste_principal_menos_desconocidos_ms")]), 80);
+});
+
+test("la sesión con celdas insuficientes no es elegible", () => {
+  const r = M.resume(sesionFicticia("a", true, 100, 3));
+  assert.equal(r.elegible, false); assert.match(r.motivoNoElegible, /ensayos válidos/);
+});

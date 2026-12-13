@@ -57,10 +57,10 @@
       ref: { v: 20, txt: "20 %: se excluyen las sesiones con errores en 20 % o más de los ensayos." },
       why: "Muchos errores indican que la persona no atendió o respondió al azar, y entonces el tiempo de reacción no mide actitud. 0 desactiva la exclusión. Rango habitual: 10–25 %." },
     "respuesta.tiempoMinMs": { t: "Descartar respuestas más rápidas de", u: "ms", cero: "No descartar",
-      ref: { v: 0, txt: "No se especifica en el artículo.", libre: true },
+      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto se descartan las inferiores a 150 ms (adaptación).", libre: true },
       why: "Respuestas por debajo de 100–200 ms no pueden haber procesado la palabra: son anticipaciones. Si activa un recorte, 150 ms es un punto de partida frecuente." },
     "respuesta.tiempoMaxMs": { t: "Descartar respuestas más lentas de", u: "ms", cero: "No descartar",
-      ref: { v: 0, txt: "No se especifica en el artículo.", libre: true },
+      ref: { v: 0, txt: "No se especifica en el artículo. Por defecto se descartan las inferiores a 150 ms (adaptación).", libre: true },
       why: "Respuestas muy lentas suelen deberse a distracciones. Valores típicos: 2000–3000 ms. Recortar reduce el ruido, pero hágalo igual para todas las personas." },
     "explicita.puntos": { t: "Puntos de la escala explícita", u: "puntos",
       ref: { v: 7, txt: "El artículo no indica los puntos; 7 es el estándar del diferencial semántico (Osgood et al., 1957).", libre: true },
@@ -299,7 +299,7 @@
     $("#badgeDur").textContent = `≈ ${Math.max(1, Math.round(dur / 60))} min`;
 
     const fid = M.fidelidad(cfg, propias), dif = fid.filter(f => f.estado === "difiere").length;
-    $("#badgeFid").textContent = dif ? `${dif} desviación(es) respecto al estudio` : "Réplica fiel";
+    $("#badgeFid").textContent = dif ? `${dif} desviación(es) respecto al estudio` : "Sin desviaciones declaradas";
     $("#tablaFid tbody").innerHTML = fid.map(f => `<tr><td>${esc(f.parametro)}</td><td>${esc(f.referencia)}</td><td>${esc(f.actual)}</td><td><span class="est ${f.estado}">${f.estado}</span></td></tr>`).join("");
 
     const msgs = [...v.errores.map(t => `<p class="err">${esc(t)}</p>`), ...v.avisos.map(t => `<p>${esc(t)}</p>`)];
@@ -307,7 +307,7 @@
     $("#avisosCfg").innerHTML = msgs.join("");
     const dif2 = M.fidelidad(cfg, propias).filter(f => f.estado === "difiere").length;
     const nomProc = cfg.preset === "personalizado" ? "Personalizado" : M.PRESETS[cfg.preset].nombre;
-    const mh = $(".masthead-text"); if (mh) mh.innerHTML = `Laboratorio de priming afectivo<br>${esc(cfg.preset === "mcnulty2013" ? "Réplica de McNulty et al. (2013)" : nomProc)}`;
+    const mh = $(".masthead-text"); if (mh) mh.innerHTML = `Laboratorio de priming afectivo<br>${esc(cfg.preset === "mcnulty2013" ? "Adaptación de McNulty et al. (2013)" : nomProc)}`;
     $("#cfgEstado").innerHTML = (dif2 ? `<p><b>Procedimiento: ${esc(nomProc)}</b>${dif2} diferencia(s) con el estudio de McNulty et al. (2013). Son legítimas si son intencionadas; la pestaña «Estudio» detalla cada una.</p>` : `<p class="ok"><b>Réplica fiel</b>Coincide con el procedimiento publicado de McNulty et al. (2013).</p>`)
       + v.errores.map(t => `<p class="err">${esc(t)}</p>`).join("") + v.avisos.map(t => `<p>${esc(t)}</p>`).join("")
       + (notaCfg ? `<p class="${notaCfg.err ? "err" : ""}">${esc(notaCfg.txt)}</p>` : "");
@@ -620,7 +620,7 @@
   }
   $("#selSesion").addEventListener("change", pintaSesion);
 
-  const SIG = { pos: "Evaluación automática más positiva", neg: "Evaluación automática más negativa", nulo: "Sin diferencia clara respecto de cero", nd: "Datos insuficientes" };
+  const SIG = { pos: "Diferencia observada positiva", neg: "Diferencia observada negativa", nulo: "Diferencia no distinguible de cero", nd: "Datos insuficientes" };
   function significancia(i) {
     if (!i || !Number.isFinite(i.indice) || !Number.isFinite(i.ic95)) return "nd";
     return i.indice - i.ic95 > 0 ? "pos" : i.indice + i.ic95 < 0 ? "neg" : "nulo";
@@ -712,17 +712,17 @@
     const nombreMin = nomD.charAt(0).toLowerCase() + nomD.slice(1);
     const filas = [...cats, { nombre: "Asteriscos (orientación)", ...r.orientacion }];
     const minN = Math.min(...cats.flatMap(x => [x.nNeg, x.nPos]));
-    const sinTexto = { pos: `Tras ver «${esc(nombreMin)}», respondió <b>más despacio a las palabras negativas</b> (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). Es lo que ocurre cuando la imagen activa de forma automática una evaluación positiva: facilita las palabras positivas y estorba a las negativas.`,
-      neg: `Tras ver «${esc(nombreMin)}», respondió <b>más deprisa a las palabras negativas</b> (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). Es lo que ocurre cuando la imagen activa de forma automática una evaluación negativa: facilita las palabras negativas y estorba a las positivas.`,
-      nulo: `Tras ver «${esc(nombreMin)}», respondió casi igual de rápido a las palabras negativas (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). En esta sesión la imagen no facilitó ni estorbó ningún tipo de palabra de forma distinguible. No equivale a «indiferencia»: con pocos ensayos un resultado individual es muy ruidoso.`,
+    const sinTexto = { pos: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>mayor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones (atención, familiaridad, velocidad de respuesta).`,
+      neg: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>menor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones.`,
+      nulo: `Tras ver «${esc(nombreMin)}», los tiempos medios de respuesta a palabras negativas (${fmt(d?.trNeg)} ms) y positivas (${fmt(d?.trPos)} ms) no se distinguen con claridad. No equivale a «indiferencia» ni a «ausencia de actitud»: con pocos ensayos un resultado individual es muy ruidoso.`,
       nd: "No hay suficientes ensayos válidos para calcular el índice de la categoría principal." }[sig];
-    const lo = d ? d.indice - d.ic95 : NaN, hi = d ? d.indice + d.ic95 : NaN;
+    const lo = d && Number.isFinite(d.ic95) ? d.indice - d.ic95 : NaN, hi = d && Number.isFinite(d.ic95) ? d.indice + d.ic95 : NaN;
     const dentro = r.temporizacion.dentroDeUnFotograma;
     const checks = [
       [r.excluido ? "warn" : "ok", r.excluido ? `Errores: ${fmt(r.tasaErrores, 1)} %, igual o por encima del umbral (${umbral} %). En el estudio esta sesión se excluiría del análisis.` : `Errores: ${fmt(r.tasaErrores, 1)} %, por debajo del umbral de exclusión${umbral ? ` (${umbral} %)` : " (sin exclusión)"}.`],
       [dentro >= 95 ? "ok" : "warn", `Prime solicitado de ${c.tiempos.primeMs} ms: mediana real de ${fmt(r.temporizacion.medianaPrimeMs, 1)} ms y ${fmt(dentro, 0)} % de las imágenes dentro de ±1 fotograma.${dentro >= 95 ? "" : " El dispositivo mostró las imágenes con irregularidades: repita en otro equipo si necesita rigor temporal."}`],
       [minN >= 8 ? "ok" : "warn", `Ensayos válidos por celda (imagen × tipo de palabra): mínimo ${minN}.${minN >= 8 ? "" : " Con menos de 8 el índice individual es muy inestable; añada bloques o repeticiones."}`],
-      [r.anticipados ? "warn" : "ok", r.anticipados ? `${r.anticipados} respuesta(s) en menos de 150 ms: posibles anticipaciones sin leer la palabra.` : "Sin respuestas anticipadas (menos de 150 ms)."],
+      [r.anticipados ? "warn" : "ok", r.anticipados ? `${r.anticipados} respuesta(s) en menos de 150 ms: posibles anticipaciones sin leer la palabra${c.respuesta.tiempoMinMs ? " (excluidas del índice)" : ""}.` : "Sin respuestas anticipadas (menos de 150 ms)."],
       [s.tactil ? "info" : "ok", s.tactil ? "Respuesta táctil: la pantalla añade latencia y ruido. No mezcle en un mismo análisis sesiones táctiles y con teclado." : "Respuesta con teclado: menor latencia y más fiable para tiempos de reacción."],
     ];
     const ic = { ok: "✓", warn: "!", info: "i" };
@@ -736,13 +736,14 @@
         <small>Índice de actitud automática · ${esc(nomD)}</small>
         <strong>${Number.isFinite(d?.indice) ? signo(d.indice) + " ms" : "—"}</strong>
         <span class="pill ${sig}">${SIG[sig]}</span>
-        ${sig !== "nd" ? `<p class="ic">Intervalo de confianza al 95 %: de ${signo(lo)} a ${signo(hi)} ms. ${sig === "nulo" ? "Incluye el 0: no se puede distinguir de «sin efecto»." : "No incluye el 0: la diferencia es distinguible de cero."}</p>` : ""}
+        ${sig !== "nd" ? `<p class="ic">Intervalo aproximado al 95 % (exploratorio): de ${signo(lo)} a ${signo(hi)} ms. Supone ensayos independientes, lo que no se cumple del todo (las palabras e imágenes se repiten); no es una prueba de actitud individual.</p>` : ""}
       </div>
       <div class="hr-gauge">${indicador(d, sig)}</div>
     </div>
+    ${!r.elegible ? `<div class="aviso-res"><b>Sesión no elegible para el análisis.</b> Motivo: ${esc(r.motivoNoElegible)}. El índice mostrado es solo descriptivo y no debe incluirse en la muestra.</div>` : ""}
     ${r.excluido ? `<div class="aviso-res"><b>Sesión que se excluiría del análisis.</b> Hubo un ${fmt(r.tasaErrores, 1)} % de errores (umbral ${umbral} %). Revise la calidad de los datos antes de interpretar el índice.</div>` : ""}
     <div class="panel"><div class="panelhead"><h2>01 / En palabras sencillas</h2></div><p class="lectura">${sinTexto}</p>
-      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (solo ensayos acertados). Un número mayor significa una evaluación automática más positiva.</p></div>
+      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (solo ensayos acertados). Un número mayor significa que las palabras negativas se respondieron comparativamente más despacio.</p></div>
 
     <div class="tarjetas">
       <article class="tarjeta"><span class="n">01</span><h3>Qué se ha medido</h3><p>Cada imagen se muestra solo ${c.tiempos.primeMs} ms: lo justo para activar, sin que usted lo decida, la evaluación que guarda de esa persona. Si es positiva, ayuda a clasificar palabras positivas y entorpece las negativas; si es negativa, ocurre lo contrario.</p></article>
