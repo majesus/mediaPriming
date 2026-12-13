@@ -29,7 +29,7 @@ Estructura (bloques, repeticiones, práctica, aleatorización con semilla reprod
 
 ## Limitaciones y estado de validación
 
-Es una **adaptación** de la tarea, no una réplica certificada: la lista de palabras españolas, el diferencial semántico de 15 pares, ITI, ventana de respuesta y las imágenes de prueba (sintéticas) no proceden del estudio original ni están validados psicométricamente. Los tiempos se estiman con `requestAnimationFrame` y no se han calibrado con instrumental externo (fotodiodo). El índice individual es un contraste de latencias, no un diagnóstico. La auditoría externa (13/12/2026) y el estado de cada incidencia están en [`docs/auditoria-2026-12-13.md`](docs/auditoria-2026-12-13.md).
+Es una **adaptación** de la tarea, no una réplica certificada: la lista de palabras españolas, el diferencial semántico de 15 pares, ITI, ventana de respuesta y las imágenes de prueba (sintéticas) no proceden del estudio original ni están validados psicométricamente. Los tiempos se estiman con `requestAnimationFrame` y no se han calibrado con instrumental externo (fotodiodo). El índice individual es un contraste de latencias, no un diagnóstico. La auditoría externa (13/12/2026) y el estado de cada incidencia están en [`docs/auditoria-2026-12-13.md`](docs/auditoria-2026-12-13.md). Las decisiones, reglas de uso y pendientes están en [`docs/registro-de-decisiones.md`](docs/registro-de-decisiones.md).
 
 ## Datos y exportación
 
