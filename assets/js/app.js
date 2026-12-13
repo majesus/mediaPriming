@@ -77,8 +77,8 @@
       ref: { v: 0, txt: "No se especifica en el artículo. Por defecto no se descarta ninguna por lentitud.", libre: true },
       why: "Las respuestas muy lentas pueden deberse a distracciones. No hay un valor único establecido: si activa un límite, decídalo antes de ver los datos y aplíquelo por igual a todas las personas; la ventana de respuesta ya limita el máximo." },
     "explicita.puntos": { t: "Puntos de la escala explícita", u: "puntos",
-      ref: { v: 7, txt: "El artículo no indica los puntos; 7 es una convención habitual del diferencial semántico (Osgood, Suci y Tannenbaum, 1957; no verificada en esta revisión).", libre: true },
-      why: "5 puntos simplifican la respuesta; 9 añaden matiz a costa de tiempo. 7 es la opción más habitual." },
+      ref: { v: 7, txt: "Material suplementario de McNulty et al. (2013): escalas de 7 puntos entre quince pares de adjetivos opuestos (puntuación 15–105; α = .89 en maridos y .91 en esposas).", libre: false },
+      why: "5 puntos simplifican la respuesta; 9 añaden matiz a costa de tiempo. 7 es el valor del estudio original; modificarlo se aparta de él." },
   };
   const fmtSlider = (k, v) => { const sp = SLIDERS[k]; return v === 0 && sp.cero ? sp.cero : `${v}${sp.u === "%" ? " %" : sp.u ? " " + sp.u : ""}`; };
 
