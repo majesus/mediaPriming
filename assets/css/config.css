@@ -171,3 +171,10 @@ dialog.msub{max-width:none}.ms-cab .config-close{white-space:nowrap}
 .sl-num{width:5.2em;font:600 12px Inter,sans-serif;padding:2px 4px;margin-left:8px;border:1px solid var(--dark,#1A1A1A);background:transparent;color:inherit}
 .sl-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .sl-top input.sl-num{width:5.2em;flex:0 0 auto;margin:0 0 0 auto;padding:2px 6px;font:600 12px Inter,sans-serif;height:auto;min-height:0}
+
+/* Modal «Alcance y límites» */
+.alc-cuerpo{padding-top:18px}
+.alc-intro{font-size:16px;line-height:1.6;margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--dark)}
+.alc-sec{padding:0 0 4px;margin:0 0 14px}
+.alc-sec p{margin:0;font-size:14.5px;line-height:1.65;color:var(--dark)}
+.alc-sec .alc-num{font:800 10.5px/1.4 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}

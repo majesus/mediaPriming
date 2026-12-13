@@ -108,7 +108,15 @@
     </section>
   </main>
 
-  <footer class="pie"><span>mediaPriming · github.com/majesus/mediaPriming</span><span>Los datos permanecen en esta pestaña hasta que los descargue · cálculo local</span><span>Material docente e investigador</span><button type="button" id="btnSalirPart" class="btn-salir-part">Salir del modo participante</button><span>Palabras: Stadthagen-González et al. (2017), doi 10.3758/s13428-015-0700-2 · licencia no verificada</span></footer>
+  <footer class="pie">
+    <div class="pie-marca"><span class="pie-nombre">media<span>Priming</span></span><span class="pie-lema">Adaptación del paradigma de priming evaluativo de McNulty et al. (2013)</span></div>
+    <nav class="pie-enlaces" aria-label="Información del proyecto">
+      <button type="button" class="pie-enlace" id="btnAlcance" aria-haspopup="dialog">Alcance y límites</button>
+      <a class="pie-enlace" href="https://github.com/majesus/mediaPriming" rel="noopener">Código fuente</a>
+      <button type="button" id="btnSalirPart" class="btn-salir-part pie-enlace">Salir del modo participante</button>
+    </nav>
+    <p class="pie-nota">Cálculo local en el navegador; los datos permanecen en esta pestaña hasta que los descargue. Material docente e investigador. <span class="pie-cita">Palabras: Stadthagen-González et al. (2017), <a href="https://doi.org/10.3758/s13428-015-0700-2" rel="noopener">doi 10.3758/s13428-015-0700-2</a>; licencia del archivo no verificada.</span></p>
+  </footer>
 </div>
 
 <!-- Escenario de la tarea -->
@@ -263,6 +271,24 @@
   </div>
 </dialog>
 
+<dialog id="mAlcance" class="msub alc" aria-labelledby="alTitulo">
+  <div class="ms-cab">
+    <div><p class="cfg-eyebrow">Estado del proyecto</p><h2 id="alTitulo">Alcance y límites</h2></div>
+    <button type="button" class="config-close" id="alCerrar">Cerrar ×</button>
+  </div>
+  <div class="ms-cuerpo alc-cuerpo">
+    <p class="alc-intro">mediaPriming es una <b>adaptación no certificada</b> de la tarea de priming evaluativo de McNulty, Olson, Meltzer y Shaffer (2013). Resulta adecuada para demostración docente y estudios piloto; todavía no reúne las condiciones de un estudio confirmatorio. Este apartado enumera con precisión lo que falta.</p>
+    <section class="alc-sec"><p class="alc-num">01 / Aún no implementado</p>
+      <p>La depuración de imágenes importadas todavía no elimina los metadatos EXIF ni rasteriza los archivos SVG. El lector de archivos ZIP no ha superado una prueba sistemática con entradas malformadas. No existe un diccionario de variables que acompañe a la exportación, ni códigos de participante preasignados con conciliación entre equipos. Faltan también la comprobación previa de memoria y tiempo de carga, la separación entre una aplicación de administración y otra de ejecución, y un cálculo del mínimo de ensayos válidos proporcional a cada celda.</p></section>
+    <section class="alc-sec"><p class="alc-num">02 / Pendiente de decisión científica</p>
+      <p>Están sin fijar la regla de recorte de los tiempos de reacción y el estimando primario, el contrabalanceo por listas permutadas, el control de la frecuencia léxica de las palabras y la medida explícita de la relación con una escala validada. Tampoco se han establecido el modelo inferencial, el análisis de potencia ni la preinscripción. La licencia del archivo de normas que respalda la lista de palabras no está verificada, y la hoja informativa y el consentimiento requieren la aprobación de un comité de ética.</p></section>
+    <section class="alc-sec"><p class="alc-num">03 / Requiere instrumental o personas</p>
+      <p>La precisión temporal declarada no se ha contrastado con un fotodiodo y un teclado instrumentado en cada equipo, y la fiabilidad de las puntuaciones no se ha estimado en un piloto. Los datos solo se conservan en el navegador: no existe un receptor autenticado con confirmación de recepción. La accesibilidad no se ha auditado con lectores de pantalla reales, y el tamaño físico de los estímulos depende de la pantalla utilizada.</p></section>
+    <section class="alc-sec"><p class="alc-num">04 / Qué implica para el uso</p>
+      <p>Cada sesión exporta su elegibilidad y los motivos de exclusión; conviene interpretar los resultados individuales con prudencia y no como diagnóstico de la relación. El detalle técnico y su estado figuran en la documentación del repositorio, en <i>docs/auditoria-integral-2026-12-13.md</i>.</p></section>
+  </div>
+  <div class="ms-pie"><span class="cuenta">Revisado el 13 de diciembre de 2026</span><button type="button" class="btn-c prim" id="alEntendido">Entendido</button></div>
+</dialog>
 <dialog id="mSubida" class="msub" aria-labelledby="msTitulo">
   <div class="ms-cab">
     <div><p class="cfg-eyebrow">Imágenes de prime</p><h2 id="msTitulo">Subir imágenes</h2></div>
