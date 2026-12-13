@@ -421,6 +421,10 @@
   }
   $("#btnParticipante").addEventListener("click", activaModoParticipante);
   $("#btnSalirPart").addEventListener("click", salirModoParticipante);
+  { const al = $("#mAlcance"); const cierraAl = () => { al.close(); $("#btnAlcance").focus(); };
+    $("#btnAlcance").addEventListener("click", () => al.showModal());
+    $("#alCerrar").addEventListener("click", cierraAl); $("#alEntendido").addEventListener("click", cierraAl);
+    al.addEventListener("click", e => { if (e.target === al) cierraAl(); }); }
 
   /* ================= Ejecución de la tarea ================= */
   const idAleatorio = n => { const b = new Uint8Array(n); (globalThis.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => (b[i] = Math.random() * 256)); return [...b].map(x => (x % 36).toString(36)).join("").toUpperCase(); };

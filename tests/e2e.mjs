@@ -187,6 +187,22 @@ async function ciclo(nombre, opts, movil) {
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 
+/* Pie de página: el enlace abre el modal «Alcance y límites» y se cierra con Escape y con el botón. */
+async function alcance() {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
+  await page.goto(url);
+  await page.click("#btnAlcance");
+  assert.equal(await page.locator("#mAlcance").evaluate(d => d.open), true);
+  assert.match(await page.locator("#mAlcance").textContent(), /Aún no implementado/);
+  await page.screenshot({ path: process.env.CAPT_ALCANCE || "/tmp/alcance.png" });
+  await page.click("#alEntendido");
+  assert.equal(await page.locator("#mAlcance").evaluate(d => d.open), false);
+  await page.click("#btnAlcance"); await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#mAlcance").evaluate(d => d.open), false);
+  await page.locator(".pie").screenshot({ path: "/tmp/pie.png" });
+  await ctx.close();
+}
+
 /* Robustez: estímulo roto bloquea el inicio; salir durante la fase de prime cancela sin esperar a la diana. */
 async function robustez() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
@@ -219,5 +235,6 @@ try {
   if (process.env.SOLO !== "movil") await ciclo("escritorio", { viewport: { width: 1280, height: 800 } }, false);
   await ciclo("movil", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true);
   await robustez();
+  await alcance();
   console.log("E2E correcto");
 } finally { await browser.close(); srv.close(); }

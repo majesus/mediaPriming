@@ -98,7 +98,16 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 .ficha div{padding:7px 0;border-bottom:1px solid var(--border)}
 .ficha dt{font:800 10px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
 .ficha dd{margin:1px 0 0;font-weight:600}
-.pie{margin-top:26px;border-top:2px solid var(--dark);padding-top:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:600 10px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.pie{margin-top:34px;border-top:2px solid var(--dark);padding-top:16px;display:grid;grid-template-columns:1fr auto;gap:10px 28px;align-items:end}
+.pie-marca{display:flex;flex-direction:column;gap:4px}
+.pie-nombre{font:400 26px/.9 var(--disp);letter-spacing:.02em}.pie-nombre span{color:var(--accent)}
+.pie-lema{font:600 10px/1.5 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--slate)}
+.pie-enlaces{display:flex;gap:22px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.pie-enlace{background:none;border:0;border-bottom:1px solid var(--dark);padding:0 0 2px;color:var(--dark);font:700 10.5px/1.4 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.pie-enlace:hover{color:var(--accent);border-color:var(--accent)}
+.pie-nota{grid-column:1/-1;margin:6px 0 0;padding-top:10px;border-top:1px solid var(--border);font:400 11.5px/1.65 Inter,sans-serif;color:var(--slate);max-width:92ch}
+.pie-nota a{color:inherit}
+@media (max-width:700px){.pie{grid-template-columns:1fr}.pie-enlaces{justify-content:flex-start}}
 /* escenario */
 body.en-tarea{overflow:hidden}
 #escenario{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--cream);height:100vh;height:100dvh;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
@@ -227,7 +236,7 @@ body.en-tarea{overflow:hidden}
 #tablaRes th[scope=col]:first-child{text-align:left}
 
 /* Modo participante: oculta las vistas de investigación. No es una barrera de seguridad, solo evita accesos accidentales. */
-.btn-salir-part{display:none;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;opacity:.55;cursor:pointer;text-decoration:underline}
+.btn-salir-part{display:none}
 .modo-participante #tabs,.modo-participante .config-trigger,.modo-participante #abrirCfg2,.modo-participante #btnParticipante{display:none!important}
-.modo-participante .btn-salir-part{display:inline}
+.modo-participante .btn-salir-part{display:inline-block}
 .cfg-nota-pie{font-size:11px;opacity:.7;margin-right:auto}
