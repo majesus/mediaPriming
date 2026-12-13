@@ -15,8 +15,11 @@
 
   function imagenesPorDefecto(id, origen, juego) {
     if (origen === "ia") {
-      const j = juego === "hombre" ? "hombre" : "mujer";
-      return ORIENTACIONES.map(o => ({ id: `${id}-${o.id}`, nombre: `${o.nombre} (${j}, IA)`, url: `assets/primes/ia/${j}-${o.id}.jpg`, defecto: true }));
+      const J = { mujer: "Mujer 1", hombre: "Hombre 1", mujer2: "Mujer 2", hombre2: "Hombre 2" };
+      const personas = juego === "desconocidos" ? ["mujer2", "hombre2"] : [J[juego] ? juego : "mujer"];
+      return personas.flatMap(p => ORIENTACIONES.map(o => ({
+        id: `${id}-${p}-${o.id}`, nombre: `${o.nombre} (${J[p]}, IA)`, url: `assets/primes/ia/${p}-${o.id}.jpg`, defecto: true,
+      })));
     }
     return ORIENTACIONES.map(o => ({
       id: `${id}-${o.id}`, nombre: o.nombre, url: `assets/primes/${id}-${o.id}.svg`, defecto: true,
@@ -55,7 +58,7 @@
     categorias: [
       { id: "pareja", nombre: "Pareja", principal: true, activa: true, origen: "ia", juego: "mujer" },
       { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "ia", juego: "hombre" },
-      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "hombre" },
+      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "desconocidos" },
     ],
     explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
   });
@@ -130,7 +133,7 @@
     cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
       id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
       nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
-      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: c.juego === "hombre" ? "hombre" : "mujer",
+      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: ["mujer", "hombre", "mujer2", "hombre2", "desconocidos"].includes(c.juego) ? c.juego : "mujer",
     }));
     if (cfg.categorias.length && !cfg.categorias.some(c => c.principal)) cfg.categorias[0].principal = true;
     return cfg;
