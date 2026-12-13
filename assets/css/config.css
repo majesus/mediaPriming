@@ -167,3 +167,7 @@ dialog.msub::backdrop{background:rgba(26,26,26,.6)}
 @media (max-width:600px){dialog.msub{width:100%;max-height:100dvh;height:100dvh;border-width:0;border-top:6px solid var(--accent)}.ms-pie{flex-wrap:wrap}.ms-pie .cuenta{flex-basis:100%}.ms-pie .btn-c{flex:1}.ms-cab h2{font-size:30px}}
 .ms-guia summary{cursor:pointer;font:800 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dark);margin-bottom:8px;min-height:24px}
 dialog.msub{max-width:none}.ms-cab .config-close{white-space:nowrap}
+
+.sl-num{width:5.2em;font:600 12px Inter,sans-serif;padding:2px 4px;margin-left:8px;border:1px solid var(--dark,#1A1A1A);background:transparent;color:inherit}
+.sl-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.sl-top input.sl-num{width:5.2em;flex:0 0 auto;margin:0 0 0 auto;padding:2px 6px;font:600 12px Inter,sans-serif;height:auto;min-height:0}

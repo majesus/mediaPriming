@@ -75,7 +75,7 @@
           <p class="hint">No introduzca nombres ni datos personales: use un código.</p>
           <label class="chk"><input type="checkbox" id="consent"><span id="txtConsent"></span></label>
           <div id="avisosCfg" class="avisos" role="status" aria-live="polite"></div>
-          <div class="actions"><button id="btnIniciar" class="btn primary" type="button" disabled>Comenzar la tarea</button></div>
+          <div class="actions"><button id="btnIniciar" class="btn primary" type="button" disabled>Comenzar la tarea</button><button id="btnParticipante" class="btn" type="button" title="Oculta Estudio, Resultados y Configuración para entregar el equipo a un participante">Entregar al participante</button></div>
           <p class="hint" id="ayudaIniciar">Marque la confirmación de consentimiento para comenzar.</p>
         </div>
         <div class="panel d">
@@ -108,7 +108,7 @@
     </section>
   </main>
 
-  <footer class="pie"><span>mediaPriming · github.com/majesus/mediaPriming</span><span>Los datos permanecen en esta pestaña hasta que los descargue · cálculo local</span><span>Material docente e investigador</span><span>Palabras: Stadthagen-González et al. (2017), doi 10.3758/s13428-015-0700-2 · licencia no verificada</span></footer>
+  <footer class="pie"><span>mediaPriming · github.com/majesus/mediaPriming</span><span>Los datos permanecen en esta pestaña hasta que los descargue · cálculo local</span><span>Material docente e investigador</span><button type="button" id="btnSalirPart" class="btn-salir-part">Salir del modo participante</button><span>Palabras: Stadthagen-González et al. (2017), doi 10.3758/s13428-015-0700-2 · licencia no verificada</span></footer>
 </div>
 
 <!-- Escenario de la tarea -->
@@ -258,7 +258,7 @@
   </div>
   <div class="cfg-pie">
     <button type="button" class="btn-c" id="restReplica">Restablecer réplica</button>
-    <button type="button" class="btn-c prim" id="aplicar">Aplicar y cerrar</button>
+    <span class="cfg-nota-pie">Cerrar sin aplicar descarta los cambios.</span><button type="button" class="btn-c prim" id="aplicar">Aplicar y cerrar</button>
   </div>
 </dialog>
 

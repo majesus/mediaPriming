@@ -107,7 +107,7 @@
       <p><b>Orden.</b> Es irrelevante: los primes se presentan en orden aleatorio.</p>
       <p><b>Formato y normalización.</b> JPG, PNG, WebP o SVG, hasta 8 MB cada una, hasta ${MAX_IMAGENES} por categoría. Use el mismo fondo, tamaño y proporción (3:4 vertical), iluminación y luminancia media similares, expresión neutra o la misma en todas, y sin texto ni elementos que identifiquen la imagen entre categorías.</p>
       ${casosHtml(id)}
-      <p><b>Elección de categorías.</b> Para una réplica fiel bastan <b>pareja + desconocidos</b>. ${r.nota}</p>`;
+      <p><b>Elección de categorías.</b> Para reproducir el diseño de McNulty et al. (2013) bastan <b>pareja + desconocidos</b>. ${r.nota}</p>`;
   }
 
   /* ---------- Estado y vista ---------- */

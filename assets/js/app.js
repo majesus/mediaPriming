@@ -84,18 +84,25 @@
   function construyeSliders() {
     $$("[data-slider]").forEach(host => {
       const k = host.dataset.slider, sp = SLIDERS[k], [mn, mx, st] = R[k], id = "sl-" + k.replace(/\./g, "-");
-      host.innerHTML = `<div class="sl-top"><label for="${id}">${esc(sp.t)}</label><output id="${id}-o" for="${id}"></output></div>
+      host.innerHTML = `<div class="sl-top"><label for="${id}">${esc(sp.t)}</label><output id="${id}-o" for="${id}"></output><input type="number" class="sl-num" id="${id}-n" min="${mn}" max="${mx}" step="${st}" aria-label="${esc(sp.t)}: valor exacto"></div>
         <div class="sl-track"><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" data-k="${k}" data-t="int" aria-describedby="${id}-w"></div>
         <div class="sl-esc" aria-hidden="true"><span>${esc(fmtSlider(k, mn))}</span><span>${esc(fmtSlider(k, mx))}</span></div>
         <div class="sl-estudio"><span>${sp.ref.libre ? "" : "En McNulty: "}${esc(sp.ref.txt)}</span></div>
         <p class="sl-why" id="${id}-w">${esc(sp.why)}</p>`;
     });
   }
+  document.addEventListener("change", e => { // valor exacto escrito en el campo numérico: se ajusta al paso y al rango del control
+    const n = e.target.closest && e.target.closest("input.sl-num"); if (!n) return;
+    const sl = $("#" + n.id.replace(/-n$/, "")), [mn, mx, st] = R[sl.dataset.k];
+    const v = Math.min(mx, Math.max(mn, Math.round((Number(n.value) - mn) / st) * st + mn));
+    sl.value = Number.isFinite(v) ? v : sl.value; n.value = sl.value; sl.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   function sincSlider(el) {
     const k = el.dataset.k, [mn, mx] = R[k], v = +el.value, r = (v - mn) / (mx - mn);
     el.style.setProperty("--p", `calc(12px + (100% - 24px) * ${r})`);
     const txt = fmtSlider(k, v);
     $("#" + el.id + "-o").textContent = txt; el.setAttribute("aria-valuetext", txt);
+    const num = $("#" + el.id + "-n"); if (num && document.activeElement !== num) num.value = v;
   }
 
   function leeCampo(el) {
@@ -182,7 +189,7 @@
   const AYUDA_USO = {
     pareja: "Marcar siempre: es la condición de interés; sin ella no hay índice principal.",
     desconocidos: "Marcar siempre: es el control; debe coincidir con la pareja en sexo (el sexo al que se orienta el participante), edad aproximada, encuadre y postura.",
-    yo: "Opcional y fuera de McNulty: déjela desmarcada salvo que su diseño compare la actitud hacia uno mismo. Para una réplica fiel, pareja + desconocidos.",
+    yo: "Opcional y fuera de McNulty: déjela desmarcada salvo que su diseño compare la actitud hacia uno mismo. Para reproducir el diseño de McNulty et al. (2013), pareja + desconocidos.",
   };
   function pintaCategorias() {
     const caja = $("#listaCat"); caja.replaceChildren();
@@ -323,7 +330,7 @@
     const dif2 = M.fidelidad(cfg, propias).filter(f => f.estado === "difiere").length;
     const nomProc = cfg.preset === "personalizado" ? "Personalizado" : M.PRESETS[cfg.preset].nombre;
     const mh = $(".masthead-text"); if (mh) mh.innerHTML = `Laboratorio de priming afectivo<br>${esc(cfg.preset === "mcnulty2013" ? "Adaptación de McNulty et al. (2013)" : nomProc)}`;
-    $("#cfgEstado").innerHTML = (dif2 ? `<p><b>Procedimiento: ${esc(nomProc)}</b>${dif2} diferencia(s) con el estudio de McNulty et al. (2013). Son legítimas si son intencionadas; la pestaña «Estudio» detalla cada una.</p>` : `<p class="ok"><b>Réplica fiel</b>Coincide con el procedimiento publicado de McNulty et al. (2013).</p>`)
+    $("#cfgEstado").innerHTML = (dif2 ? `<p><b>Procedimiento: ${esc(nomProc)}</b>${dif2} diferencia(s) con el estudio de McNulty et al. (2013). Son legítimas si son intencionadas; la pestaña «Estudio» detalla cada una.</p>` : `<p><b>Adaptación no certificada</b>Parámetros no publicados y estímulos de prueba propios; véase «Estudio».</p>`)
       + v.errores.map(t => `<p class="err">${esc(t)}</p>`).join("") + v.avisos.map(t => `<p>${esc(t)}</p>`).join("")
       + (notaCfg ? `<p class="${notaCfg.err ? "err" : ""}">${esc(notaCfg.txt)}</p>` : "");
     if (consentVisto !== null && consentVisto !== cfg.estudio.consentimiento) $("#consent").checked = false; // un texto distinto exige nueva confirmación (MP2-09)
@@ -349,8 +356,10 @@
 
   /* ================= Navegación ================= */
   const VISTAS = ["estudio", "tarea", "resultados"];
+  let modoPart = false, claveParticipante = "";
   function ir() {
-    const h = (location.hash || "#estudio").slice(1), v = VISTAS.includes(h) ? h : "estudio";
+    const h = (location.hash || "#estudio").slice(1), v = modoPart ? "tarea" : VISTAS.includes(h) ? h : "estudio";
+    if (modoPart && location.hash !== "#tarea") history.replaceState(null, "", "#tarea");
     VISTAS.forEach(x => { $("#v-" + x).hidden = x !== v; });
     $$("#tabs a").forEach(a => a.dataset.vista === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     document.title = `${{ estudio: "Estudio", tarea: "Tarea", resultados: "Resultados" }[v]} · mediaPriming`;
@@ -361,9 +370,10 @@
 
   /* Panel lateral izquierdo: transición por transform, sobre un diálogo modal con velo. */
   const dlg = $("#config"), btnCfg = $("#btnCfg"), reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let cerrandoCfg = false;
+  let cerrandoCfg = false, borrador = null, aplicado = false;
   function abreCfg() {
-    if (ejecutando || dlg.open) return;
+    if (ejecutando || dlg.open || modoPart) return;
+    borrador = M.clone(cfg); aplicado = false;
     notaCfg = null; refresca();
     dlg.showModal(); $(".cfg-body", dlg).scrollTop = 0;
     btnCfg.setAttribute("aria-expanded", "true");
@@ -373,16 +383,37 @@
   function cierraCfg() {
     if (!dlg.open || cerrandoCfg) return;
     cerrandoCfg = true; dlg.classList.remove("abierto");
+    if (!aplicado && borrador && JSON.stringify(cfg) !== JSON.stringify(borrador)) { // cerrar sin aplicar descarta el borrador (MP2-37)
+      cfg = borrador; poblarFormulario(); notaCfg = { txt: "Se descartaron los cambios de ajustes que no se aplicaron." }; refresca();
+    }
+    borrador = null;
     const fin = () => { dlg.close(); cerrandoCfg = false; btnCfg.setAttribute("aria-expanded", "false"); btnCfg.focus({ preventScroll: true }); };
     reduce.matches ? fin() : setTimeout(fin, 350);
   }
   btnCfg.setAttribute("aria-haspopup", "dialog"); btnCfg.setAttribute("aria-controls", "config"); btnCfg.setAttribute("aria-expanded", "false");
   btnCfg.addEventListener("click", () => (dlg.open ? cierraCfg() : abreCfg()));
   $(".config-close", dlg).addEventListener("click", cierraCfg);
-  $("#aplicar").addEventListener("click", cierraCfg);
+  $("#aplicar").addEventListener("click", () => { aplicado = true; cierraCfg(); });
   dlg.addEventListener("cancel", e => { e.preventDefault(); cierraCfg(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) cierraCfg(); });
   $("#abrirCfg2").addEventListener("click", abreCfg);
+
+  /* Modo participante: la clave de salida solo evita accesos accidentales; no protege frente a quien tenga el equipo y conozca el navegador. */
+  async function activaModoParticipante() {
+    if (ejecutando) return;
+    const c = (prompt("Defina una clave de al menos 4 caracteres para salir del modo participante. Guárdela: sin ella solo podrá salir recargando la página.") || "").trim();
+    if (c.length < 4) { avisoCfg("No se activó el modo participante: la clave debe tener al menos 4 caracteres.", true); return; }
+    claveParticipante = await sha256(c); modoPart = true; document.body.classList.add("modo-participante");
+    if (dlg.open) cierraCfg(); location.hash = "#tarea"; ir();
+  }
+  async function salirModoParticipante() {
+    if (ejecutando || !modoPart) return;
+    const c = (prompt("Clave del investigador:") || "").trim();
+    if (!c || (await sha256(c)) !== claveParticipante) { alert("Clave incorrecta."); return; }
+    modoPart = false; claveParticipante = ""; document.body.classList.remove("modo-participante"); ir();
+  }
+  $("#btnParticipante").addEventListener("click", activaModoParticipante);
+  $("#btnSalirPart").addEventListener("click", salirModoParticipante);
 
   /* ================= Ejecución de la tarea ================= */
   const idAleatorio = n => { const b = new Uint8Array(n); (globalThis.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => (b[i] = Math.random() * 256)); return [...b].map(x => (x % 36).toString(36)).join("").toUpperCase(); };
@@ -627,14 +658,15 @@
       $("#pId").value = "P-" + idAleatorio(6); $("#consent").checked = false; actualizaBoton();
     }
     if (s.trials.length) {
-      location.hash = cfgSnap.estudio.mostrarResultados ? "#resultados" : "#tarea";
-      if (!cfgSnap.estudio.mostrarResultados) { await pantallaGracias(); }
+      const verRes = cfgSnap.estudio.mostrarResultados && !modoPart;
+      location.hash = verRes ? "#resultados" : "#tarea";
+      if (!verRes) { await pantallaGracias(); }
       ir();
     }
   }
 
   async function pantallaGracias() {
-    $("#avisosCfg").innerHTML = `<p>Sesión registrada. Gracias por participar. La persona investigadora puede descargar los datos desde la pestaña «Resultados».</p>`;
+    $("#avisosCfg").innerHTML = `<p>Sesión registrada. Gracias por participar. ${modoPart ? "Avise a la persona investigadora." : "La persona investigadora puede descargar los datos desde la pestaña «Resultados»."}</p>`;
   }
 
   /* ---------- Medida explícita ---------- */
