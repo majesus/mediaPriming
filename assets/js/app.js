@@ -165,6 +165,11 @@
     if (n !== 1) { const d = act.find(c => c.principal) || act[0]; cfg.categorias.forEach(c => (c.principal = c === d)); }
   }
 
+  const AYUDA_USO = {
+    pareja: "Marcar siempre: es la condición de interés; sin ella no hay índice principal.",
+    desconocidos: "Marcar siempre: es el control; debe coincidir con la pareja en sexo (el sexo al que se orienta el participante), edad aproximada, encuadre y postura.",
+    yo: "Opcional y fuera de McNulty: déjela desmarcada salvo que su diseño compare la actitud hacia uno mismo. Para una réplica fiel, pareja + desconocidos.",
+  };
   function pintaCategorias() {
     const caja = $("#listaCat"); caja.replaceChildren();
     aseguraPrincipal();
@@ -182,7 +187,7 @@
         ${c.origen === "propio" ? `<div class="subir"><button type="button" class="btn-c" data-cat="subir">Subir imágenes…</button><span class="cuenta">JPG, PNG, WebP, SVG o ZIP · por persona y postura</span></div>` : ""}
         <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" loading="lazy" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
         <p class="ayuda">${ims.length} imagen(es) · ${new Set(ims.map(m => m.persona)).size} persona(s)${c.origen === "ia" ? " · sintéticas, solo para probar la tarea" : ""}${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
-        <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime y se calculará su índice." : "No se mostrará ni se calculará su índice. Los bloques tendrán menos ensayos."}</small></span></label>
+        <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime y se calculará su índice." : "No se mostrará ni se calculará su índice. Los bloques tendrán menos ensayos."} ${AYUDA_USO[c.id] || "Defina su papel en el diseño antes de activarla."}</small></span></label>
         ${tieneDefecto(c.id) ? "" : `<div class="acciones quitar"><button type="button" class="btn-c" data-cat="quitar">Quitar categoría</button></div>`}`;
       caja.append(d);
     });
@@ -215,7 +220,7 @@
     const sb = e.target.closest("[data-cat=subir]");
     if (sb) {
       const c = cfg.categorias[+sb.closest(".cat").dataset.i];
-      Subida.abre({ categoria: c.nombre, imagenes: propias[c.id], onUsar: nuevas => {
+      Subida.abre({ categoria: c.nombre, id: c.id, imagenes: propias[c.id], onUsar: nuevas => {
         const quedan = new Set(nuevas.map(m => m.url));
         (propias[c.id] || []).forEach(m => { if (!quedan.has(m.url)) URL.revokeObjectURL(m.url); });
         propias[c.id] = nuevas; pintaCategorias(); marcaPersonalizado(); refresca();
