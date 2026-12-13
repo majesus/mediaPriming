@@ -828,19 +828,19 @@
   function graficaEnsayos(s, w = 980) {
     const ts = s.trials.filter(t => t.tipo !== "practica" && Number.isFinite(t.rt));
     if (!ts.length) return `<p class="hint">Sin datos suficientes.</p>`;
-    const top = Math.min(3000, Math.max(1200, Math.ceil(Math.max(...ts.map(t => t.rt)) / 200) * 200)), W = Math.min(980, w), H = 250, L = 44, B = 36, n = s.trials.filter(t => t.tipo !== "practica").length;
+    const top = Math.min(10000, Math.max(1200, Math.ceil(Math.max(...ts.map(t => t.rt)) / 200) * 200)), W = Math.min(980, w), H = 250, L = 44, B = 36, n = s.trials.filter(t => t.tipo !== "practica").length;
     const x = i => L + (W - L - 10) * (i / Math.max(1, n - 1)), y = v => 12 + (H - 12 - B) * (1 - Math.min(v, top) / top);
     let g = "", prev = null, ini = 0;
     const bloques = [...new Set(ts.map(t => t.bloque))];
     let acum = 0; const nb = {}; s.trials.filter(t => t.tipo !== "practica").forEach(t => { nb[t.bloque] = (nb[t.bloque] || 0) + 1; });
     bloques.forEach((b, k) => { const a = x(acum), z = x(acum + nb[b] - 1); if (k % 2 === 0) g += `<rect x="${a}" y="12" width="${Math.max(0, z - a)}" height="${H - 12 - B}" fill="#1A1A1A" fill-opacity=".05"/>`; g += `<text x="${(a + z) / 2}" y="${H - 18}" text-anchor="middle" font-size="10.5" fill="#3F4A5A">${s.trials.find(t => t.bloque === b).tipo === "orientacion" ? "orientación" : "bloque " + (b)}</text>`; acum += nb[b]; });
-    for (let v = 0; v <= top; v += top > 1600 ? 1000 : 400) g += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#3F4A5A">${v}</text>`;
+    for (let v = 0; v <= top; v += top > 6000 ? 2000 : top > 1600 ? 1000 : 400) g += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#3F4A5A">${v}</text>`;
     s.trials.filter(t => t.tipo !== "practica").forEach((t, i) => {
-      if (!Number.isFinite(t.rt)) return;
+      if (!Number.isFinite(t.rt)) { if (!t.respondido) g += `<path d="M${x(i)} ${y(0) - 7}v7" stroke="#8B0B1F" stroke-width="2"/>`; return; }
       const col = t.val === "pos" ? "#C8102E" : "#1A1A1A";
       g += t.acierto ? `<circle cx="${x(i)}" cy="${y(t.rt)}" r="3.4" fill="${col}" fill-opacity=".8"/>` : `<path d="M${x(i) - 4} ${y(t.rt) - 4}l8 8m0-8l-8 8" stroke="${col}" stroke-width="2"/>`;
     });
-    g += `<text x="${W - 10}" y="${H - 2}" text-anchor="end" font-size="10.5" fill="#3F4A5A">● acierto  ✕ error · negro = palabra negativa, rojo = positiva · ms</text>`;
+    g += `<text x="${W - 10}" y="${H - 2}" text-anchor="end" font-size="10.5" fill="#3F4A5A">● acierto  ✕ error  | omisión · negro = negativa, rojo = positiva · ms</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiempo de reacción de cada ensayo">${g}</svg>`;
   }
 
