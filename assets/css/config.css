@@ -128,3 +128,8 @@ details.ssel>summary:hover{background:rgba(200,16,46,.07)}
 }
 @media(prefers-reduced-motion:reduce){dialog.cfg,dialog.cfg::backdrop,details.cg>summary::after{transition:none}}
 details.ssel{margin-top:0;padding-top:0;border-top:0}
+
+/* Botones del panel: mismo ancho */
+dialog.cfg .btn-c,dialog.cfg .acciones button,dialog.cfg .acciones label{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;text-align:center}
+dialog.cfg .acciones{display:flex;flex-direction:column;gap:10px}
+dialog.cfg .subir{display:flex;flex-direction:column;gap:6px}
