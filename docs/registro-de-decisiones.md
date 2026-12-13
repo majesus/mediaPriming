@@ -26,20 +26,9 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 6. **Elegibilidad.** Una sesión con 20 % o más de errores no entra en el z grupal; se exporta el motivo.
 7. **Datos.** Los ensayos se descargan en CSV; el aviso de datos sin guardar solo se limpia al descargar ese CSV. No se persiste nada en servidor.
 
-## 3. Palabras del estímulo: estado y procedimiento
+## 3. Palabras del estímulo
 
-**Estado.** La lista actual de 8 palabras positivas y 8 negativas es propia y no está validada. La fuente elegida para sustituirla es Stadthagen-González, Imbault, Pérez Sánchez y Brysbaert (2017), *Behavior Research Methods, 49*(1), 111–123, https://doi.org/10.3758/s13428-015-0700-2 (valencia y activación, escalas de 9 puntos, 14 031 palabras). El artículo (PDF aportado el 13/12/2026) declara que el conjunto completo de normas se distribuye como **archivo CSV suplementario** y remite a https://aquila.usm.edu/fac_pubs/16655. El PDF no contiene la tabla de palabras, por lo que **no se ha seleccionado ninguna palabra** y la lista sigue siendo `[GAP-DATO]`.
-
-**Acción pendiente del investigador.** Descargar el CSV desde la página del repositorio (enlace de archivo suplementario) o desde el apartado «Electronic supplementary material» de la página del artículo en la editorial y subirlo al proyecto.
-
-**Procedimiento previsto cuando exista el CSV** (sin valores inventados):
-
-1. Comprobar la licencia del archivo y registrarla aquí.
-2. Filtrar por palabras conocidas por casi todos los participantes (prevalencia alta) y de uso común.
-3. Elegir 8 positivas con valencia alta y 8 negativas con valencia baja, con desviación típica de valencia reducida (poca ambigüedad).
-4. Igualar entre grupos la activación media, la longitud en letras y la frecuencia; descartar palabras con connotación de pareja o sexual que contaminen la categoría.
-5. Mostrar al investigador la tabla con valencia, activación, longitud y frecuencia de las 16 palabras y fijar la lista como valor por defecto configurable (`PALABRAS_POS`, `PALABRAS_NEG`), con la referencia exacta en la interfaz y en la fila «Lista de palabras» de la tabla de fidelidad.
-6. Añadir una prueba unitaria que compruebe 8 + 8 palabras y ausencia de duplicados.
+Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
 
 ## 4. Pendientes que requieren decisión del investigador
 
@@ -62,6 +51,8 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 | 16 | Auditoría, bloque 3: importación robusta, posturas, CI y documentación de estado. |
 | 17 | Recomendaciones verificadas, contrabalanceo por código, fotos propias fuera de Pages y textos sin citas no verificadas. |
 | 18 | Verificación de las normas de Stadthagen-González et al. (2017). |
+| 19 | Este registro de decisiones. |
+| 20 | Lista de palabras por defecto seleccionada con las normas de valencia y activación. |
 
 ## 6. Pruebas y despliegue
 
