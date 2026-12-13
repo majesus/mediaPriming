@@ -137,12 +137,31 @@
       const v = Number(cfg[a][b]);
       cfg[a][b] = Math.min(mx, Math.max(mn, Number.isFinite(v) ? Math.round(v) : DEFAULTS[a][b]));
     }
-    cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
-      id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
-      nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
-      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: PERSONAS[LEGADO[c.juego] || c.juego] ? (LEGADO[c.juego] || c.juego) : "mujerA",
-    }));
-    if (cfg.categorias.length && !cfg.categorias.some(c => c.principal)) cfg.categorias[0].principal = true;
+    const ENUMS = { "estructura.aleatorizacion": ["completa", "pasadas", "fija"], "respuesta.asignacion": ["alternar", "positivo-derecha", "positivo-izquierda"], "respuesta.botones": ["auto", "siempre", "nunca"] };
+    for (const [k, vals] of Object.entries(ENUMS)) { const [a, b] = k.split("."); if (!vals.includes(cfg[a][b])) cfg[a][b] = DEFAULTS[a][b]; }
+    for (const k of ["teclaIzq", "teclaDer"]) cfg.respuesta[k] = String(cfg.respuesta[k]).slice(0, 12) || DEFAULTS.respuesta[k];
+    if (![5, 7, 9].includes(cfg.explicita.puntos)) cfg.explicita.puntos = DEFAULTS.explicita.puntos;
+    cfg.estudio.consentimiento = String(cfg.estudio.consentimiento).slice(0, 4000); cfg.estudio.instrucciones = String(cfg.estudio.instrucciones).slice(0, 4000);
+    cfg.explicita.objeto = String(cfg.explicita.objeto).slice(0, 80);
+    const limpia = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x === "string").map(x => x.normalize("NFC").trim().slice(0, 40)).filter(Boolean))].slice(0, 64);
+    cfg.palabras.positivas = limpia(cfg.palabras.positivas); cfg.palabras.negativas = limpia(cfg.palabras.negativas);
+    cfg.explicita.pares = (Array.isArray(cfg.explicita.pares) ? cfg.explicita.pares : [])
+      .filter(p => Array.isArray(p) && p.length === 2 && p.every(x => typeof x === "string" && x.trim())).map(p => p.map(x => x.trim().slice(0, 40))).slice(0, 40);
+    const RESERVADOS = new Set(["__proto__", "constructor", "prototype", "neutro", "hasOwnProperty", "toString", "valueOf"]), vistos = new Set();
+    cfg.categorias = (Array.isArray(cfg.categorias) ? cfg.categorias : []).filter(c => c && typeof c === "object").slice(0, 6).map((c, i) => {
+      let id = String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`;
+      if (RESERVADOS.has(id)) id = `cat${i + 1}`;
+      while (vistos.has(id)) id = `${id.slice(0, 20)}-${i + 1}`;
+      vistos.add(id);
+      return {
+        id, nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
+        principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: PERSONAS[LEGADO[c.juego] || c.juego] ? (LEGADO[c.juego] || c.juego) : "mujerA",
+      };
+    });
+    if (!cfg.categorias.length) cfg.categorias = clone(DEFAULTS.categorias);
+    const act = cfg.categorias.filter(c => c.activa), pr = act.filter(c => c.principal);
+    if (act.length && pr.length !== 1) { const d = pr[0] || act[0]; cfg.categorias.forEach(c => (c.principal = c === d)); }
+    cfg.categorias.filter(c => !c.activa).forEach(c => (c.principal = false));
     return cfg;
   }
 

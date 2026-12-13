@@ -11,10 +11,10 @@
 
   function detectaPostura(nombre) {
     const n = nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-    if (/(frontal|front|cara|rostro)/.test(n)) return "frontal";
     if (/(perfil|profile|lateral)/.test(n)) return "perfil";
-    if (/(sentad|seated|sitting|sit)/.test(n)) return "sentado";
-    if (/(pie|standing|stand|cuerpo|body)/.test(n)) return "pie";
+    if (/(sentad|seated|sitting|\bsit\b)/.test(n)) return "sentado";
+    if (/(frontal|front|cara|rostro|face)/.test(n)) return "frontal";
+    if (/(\bpie\b|[-_ .]pie[-_ .]|standing|stand|cuerpo|body)/.test(n)) return "pie";
     return "";
   }
 
@@ -106,6 +106,7 @@
   }
 
   async function añade(files) {
+    const sesion = st; if (!sesion) return;
     const arch = [], desc = [];
     for (const f of files) {
       if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
@@ -115,6 +116,7 @@
       } else if (MIME[ext(f.name)] && f.size <= MAX_ARCHIVO) arch.push({ nombre: f.name, blob: f, ruta: f.name });
       else desc.push(`${f.name} (formato no admitido o superior a 8 MB)`);
     }
+    if (st !== sesion) { for (const a of arch) { /* el modal se cerró durante la lectura: no se crean URL */ } return; }
     // Un ZIP con subcarpetas define una persona por carpeta; lo demás va a la persona activa.
     const porCarpeta = new Map();
     for (const a of arch) {

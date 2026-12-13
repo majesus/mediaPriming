@@ -1,0 +1,26 @@
+name: CI
+on:
+  pull_request:
+  push: { branches-ignore: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  unitarias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --check assets/js/motor.js && node --check assets/js/app.js && node --check assets/js/subida.js && node --check assets/js/selectores.js
+      - run: node --test tests/motor.test.js
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund playwright-core
+      - run: node -e "require('fs').writeFileSync('node_modules/playwright.js','module.exports=require(\"playwright-core\")')"
+      - run: CHROME=$(command -v google-chrome || command -v chromium) node tests/e2e.mjs
