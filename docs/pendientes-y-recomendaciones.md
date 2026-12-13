@@ -58,6 +58,8 @@ La literatura sobre medidas de priming secuencial advierte de una validez predic
 
 **Polaridad.** El cuestionario original **alterna el lado del polo positivo** (verificado en el apéndice: positivo a la izquierda en los pares 1, 4, 6, 8, 9, 11, 13 y 14). Que esa alternancia se diseñara para evitar sesgo de aquiescencia es plausible pero **no figura en los textos leídos** `[INFERENCIA]`. La aplicación incorpora ahora la opción **«Conservar el lado original de cada adjetivo»** (activa por defecto con exactamente 15 pares); si se desactiva, rige la aleatorización por participante.
 
+**Decisión sobre el par 11 y metadatos (2026-12-13).** Se mantiene **«placentero / desdichado»** (la revisión externa aconseja evitar «miserable» por sus connotaciones de «tacaño» o «despreciable»). Cada respuesta explícita registra ahora la **condición de polaridad** (`original`, `aleatoria` o `fija`) en el objeto `explicita` del paquete JSON, además del indicador `invertido` por ítem, para poder analizarla o excluirla. Siguen pendientes la retrotraducción independiente y unas pocas entrevistas cognitivas con hablantes nativos `[GAP-CITA]`.
+
 **Cambio aplicado.** Los 15 pares por defecto de la aplicación eran provisionales y **no coincidían** con los reales; se sustituyen por los del apéndice, en **traducción literal provisional** (sin validación en español, `[GAP-CITA]`). Opciones aceptables: aplicar la escala en inglés si los participantes lo permiten, o validar la traducción.
 
 Nótese que la Tabla 1 del suplemento informa la media por ítem (≈ 6,5 en ambos sexos, escala 1–7), de modo que la puntuación de la aplicación debe comunicarse como media por ítem o como suma, indicándolo.

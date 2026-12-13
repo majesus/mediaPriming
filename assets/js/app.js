@@ -741,7 +741,7 @@
       });
       f.addEventListener("submit", e => {
         e.preventDefault(); if (b.disabled) return;
-        res({ objeto: c.explicita.objeto, puntos: n, respuestas: items.map((it, i) => ({ item: `${it.pos}|${it.neg}`, valor: +f.elements["p" + i].value, invertido: it.inv })) });
+        res({ objeto: c.explicita.objeto, puntos: n, polaridad: orig ? "original" : (c.explicita.aleatorizarPolaridad ? "aleatoria" : "fija"), respuestas: items.map((it, i) => ({ item: `${it.pos}|${it.neg}`, valor: +f.elements["p" + i].value, invertido: it.inv })) });
       });
     });
   }
