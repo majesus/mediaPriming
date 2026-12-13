@@ -70,7 +70,7 @@ async function ciclo(nombre, opts, movil) {
   assert.equal((await page.evaluate(() => __mediaPriming.propias.pareja)).length, 2);
   const [dc] = await Promise.all([page.waitForEvent("download"), page.click("#gcfg")]);
   const json = JSON.parse(await readFile(await dc.path(), "utf8")); assert.equal(json.tiempos.itiMs, 200); assert.equal(json.categorias[0].origen, "propio");
-  await elige("co0", "Siluetas por defecto");
+  await elige("co0", "Imágenes de prueba");
   // activar «uno mismo», cambiar la categoría principal y volver a la original
   await page.locator("#listaCat .cat").nth(1).locator("input[data-cat=activa]").evaluate(e => e.click());
   await page.evaluate(() => { const s = document.querySelector("#c-principal"); s.value = "yo"; s.dispatchEvent(new Event("change", { bubbles: true })); });

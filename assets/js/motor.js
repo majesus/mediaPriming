@@ -13,7 +13,11 @@
 
   const clone = o => JSON.parse(JSON.stringify(o));
 
-  function imagenesPorDefecto(id) {
+  function imagenesPorDefecto(id, origen, juego) {
+    if (origen === "ia") {
+      const j = juego === "hombre" ? "hombre" : "mujer";
+      return ORIENTACIONES.map(o => ({ id: `${id}-${o.id}`, nombre: `${o.nombre} (${j}, IA)`, url: `assets/primes/ia/${j}-${o.id}.jpg`, defecto: true }));
+    }
     return ORIENTACIONES.map(o => ({
       id: `${id}-${o.id}`, nombre: o.nombre, url: `assets/primes/${id}-${o.id}.svg`, defecto: true,
     }));
@@ -49,9 +53,9 @@
     },
     palabras: { positivas: PALABRAS_POS, negativas: PALABRAS_NEG },
     categorias: [
-      { id: "pareja", nombre: "Pareja", principal: true, activa: true, origen: "defecto" },
-      { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "defecto" },
-      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "defecto" },
+      { id: "pareja", nombre: "Pareja", principal: true, activa: true, origen: "ia", juego: "mujer" },
+      { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "ia", juego: "hombre" },
+      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "hombre" },
     ],
     explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
   });
@@ -126,7 +130,7 @@
     cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
       id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
       nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
-      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: c.origen === "propio" ? "propio" : "defecto",
+      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: c.juego === "hombre" ? "hombre" : "mujer",
     }));
     if (cfg.categorias.length && !cfg.categorias.some(c => c.principal)) cfg.categorias[0].principal = true;
     return cfg;
@@ -356,7 +360,7 @@
       ["Ensayos por bloque", "No se especifica en el artículo (el laboratorio emplea 48 con tres categorías)", `${e.orientacion} (orientación) · ${e.medida} (primes)`, null],
       ["Palabras por bloque", "8 positivas + 8 negativas (protocolo del laboratorio; no consta en el artículo)", `${cfg.palabras.positivas.length} + ${cfg.palabras.negativas.length}`, cfg.palabras.positivas.length === 8 && cfg.palabras.negativas.length === 8],
       ["Categorías de prime", "Fotografías de la pareja y de «diversos individuos de control». El artículo no menciona imágenes de uno mismo", `${cats.map(c => c.nombre).join(" · ")}`, null],
-      ["Imágenes por categoría", "Cuatro orientaciones: rostro frontal, de perfil, cuerpo de pie y sentado", propias ? `${propias} categoría(s) con imágenes propias` : "Siluetas ilustrativas, 4 orientaciones", null],
+      ["Imágenes por categoría", "Cuatro orientaciones: rostro frontal, de perfil, cuerpo de pie y sentado", propias ? `${propias} categoría(s) con imágenes propias` : "Imágenes de prueba o siluetas, 4 orientaciones", null],
       ["Duración del prime fotográfico", "300 ms", `${t.primeMs} ms`, t.primeMs === 300],
       ["Duración del prime neutro", "315 ms (protocolo del laboratorio; no consta en el artículo)", `${t.primeOrientMs} ms`, t.primeOrientMs === 315],
       ["Máscara posterior al prime", "No se describe", t.mascaraMs ? `${t.mascaraMs} ms` : "Sin máscara", t.mascaraMs === 0],

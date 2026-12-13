@@ -155,7 +155,7 @@
   $("#restReplica").addEventListener("click", () => { cfg = M.crearConfig("mcnulty2013"); poblarFormulario(); refresca(); avisoCfg("Se restableció el procedimiento de la réplica."); });
 
   /* ---------- Categorías de prime ---------- */
-  function urlsDe(c) { return c.origen === "propio" ? propias[c.id] || [] : M.imagenesPorDefecto(c.id); }
+  function urlsDe(c) { return c.origen === "propio" ? propias[c.id] || [] : M.imagenesPorDefecto(c.id, c.origen, c.juego); }
   const tieneDefecto = id => ["pareja", "yo", "desconocidos"].includes(id);
   function aseguraPrincipal() {
     const act = cfg.categorias.filter(c => c.activa);
@@ -174,11 +174,14 @@
         <div class="cat-top"><span class="num">Categoría 0${i + 1}</span></div>
         <label class="cl" for="cn${i}">Nombre de la categoría</label><input id="cn${i}" type="text" maxlength="60" value="${esc(c.nombre)}" data-cat="nombre">
         <label class="cl" for="co${i}">Imágenes</label><select id="co${i}" data-cat="origen">
-          <option value="defecto"${c.origen === "defecto" ? " selected" : ""}${tieneDefecto(c.id) ? "" : " disabled"} data-d="Cuatro siluetas ilustrativas (rostro frontal, de perfil, de pie y sentado) para probar la web.">Siluetas por defecto</option>
+          <option value="ia"${c.origen === "ia" ? " selected" : ""} data-d="Ocho fotografías sintéticas (una mujer y un hombre, cuatro posturas cada uno) generadas con IA. Sirven para probar la tarea; no sustituyen a fotografías reales.">Imágenes de prueba (generadas con IA)</option>
+          <option value="defecto"${c.origen === "defecto" ? " selected" : ""}${tieneDefecto(c.id) ? "" : " disabled"} data-d="Cuatro siluetas ilustrativas (rostro frontal, de perfil, de pie y sentado).">Siluetas ilustrativas</option>
           <option value="propio"${c.origen === "propio" ? " selected" : ""} data-d="Sus propias fotografías. Para replicar el estudio, suba cuatro por categoría: rostro frontal, de perfil, cuerpo de pie y sentado.">Fotografías subidas por el investigador</option></select>
+        ${c.origen === "ia" ? `<label class="cl" for="cj${i}">Persona de las imágenes de prueba</label><select id="cj${i}" data-cat="juego">
+          <option value="mujer"${c.juego === "mujer" ? " selected" : ""}>Mujer</option><option value="hombre"${c.juego === "hombre" ? " selected" : ""}>Hombre</option></select>` : ""}
         ${c.origen === "propio" ? `<div class="subir"><input id="cf${i}" type="file" accept="image/*" multiple data-cat="archivos"><label class="btn-c" for="cf${i}">Subir imágenes…</label><span class="cuenta">PNG, JPG, WebP o SVG · hasta 8 MB cada una</span></div>` : ""}
-        <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
-        <p class="ayuda">${ims.length} imagen(es)${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
+        <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" loading="lazy" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
+        <p class="ayuda">${ims.length} imagen(es)${c.origen === "ia" ? " · sintéticas, solo para probar la tarea" : ""}${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
         <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime y se calculará su índice." : "No se mostrará ni se calculará su índice. Los bloques tendrán menos ensayos."}</small></span></label>
         ${tieneDefecto(c.id) ? "" : `<div class="acciones quitar"><button type="button" class="btn-c" data-cat="quitar">Quitar categoría</button></div>`}`;
       caja.append(d);
@@ -190,6 +193,8 @@
     window.Selectores && window.Selectores.refresca();
   }
 
+  // El panel no debe desplazarse nunca por sí mismo (solo su cuerpo): evita la pantalla en blanco al volver a pintar las categorías.
+  $("#config").addEventListener("scroll", e => { if (e.target.scrollTop) e.target.scrollTop = 0; });
   $("#c-principal").addEventListener("change", e => {
     cfg.categorias.forEach(c => (c.principal = c.id === e.target.value)); marcaPersonalizado(); refresca();
   });
@@ -201,6 +206,7 @@
     const el = e.target.closest("[data-cat]"); if (!el) return;
     const i = +el.closest(".cat").dataset.i, c = cfg.categorias[i], k = el.dataset.cat;
     if (k === "origen") { c.origen = el.value; pintaCategorias(); }
+    else if (k === "juego") { c.juego = el.value; pintaCategorias(); }
     else if (k === "activa") { c.activa = el.checked; if (!c.activa) c.principal = false; pintaCategorias(); }
     else if (k === "archivos") {
       const ok = [...el.files].filter(f => /^image\//.test(f.type) && f.size <= 8 * 1024 * 1024);
