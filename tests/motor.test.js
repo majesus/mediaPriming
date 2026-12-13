@@ -290,3 +290,10 @@ test("exportación: columnas de trazabilidad y CSV de interrupciones por intento
   const inter = M.csvInterrupciones([s]).trim().split("\r\n");
   assert.equal(inter.length, 2); assert.match(inter[1], /diana,foco,1/);
 });
+
+test("un cambio de tamaño de ventana durante un ensayo vuelve inelegible la sesión (MP2-39)", () => {
+  const s = sesionFicticia("r", true, 100); s.cambiosTamano = 2; s.pantalla = { w: 1280, h: 800, dpr: 2, completa: false };
+  assert.match(M.resume(s).motivoNoElegible, /tamaño/);
+  const f = M.csvResumen([s]).trim().split("\r\n"), cab = f[0].split(","), v = f[1].split(",");
+  assert.equal(v[cab.indexOf("cambios_tamano")], "2"); assert.equal(v[cab.indexOf("pantalla_px")], "1280x800");
+});

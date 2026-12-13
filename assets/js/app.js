@@ -349,7 +349,14 @@
   function actualizaBoton() {
     const v = M.valida(cfg, propias), ok = !v.errores.length && $("#consent").checked;
     $("#btnIniciar").disabled = !ok || ejecutando;
-    $("#ayudaIniciar").textContent = v.errores.length ? "Corrija los errores de configuración para comenzar." : !$("#consent").checked ? "Marque la confirmación de consentimiento para comenzar." : "Todo listo.";
+    const sint = M.activas(cfg).some(c => c.origen !== "propio"), items = [
+      [!v.errores.length, v.errores.length ? `Protocolo: ${v.errores.length} error(es) de configuración. ${esc(v.errores[0])}` : "Protocolo: válido."],
+      [!sint, sint ? "Estímulos: hay categorías con imágenes sintéticas (demostración); para pareja real suba las fotografías de cada participante." : "Estímulos: imágenes propias cargadas."],
+      [$("#consent").checked, $("#consent").checked ? "Consentimiento: confirmado." : "Consentimiento: pendiente de confirmar."],
+      [refrescoFiable !== false, refrescoFiable !== false ? "Pantalla: refresco medido en la última calibración." : "Pantalla: no se pudo medir el refresco; la sesión no será elegible."],
+      [estadoLocal.ok !== false && !!globalThis.indexedDB, globalThis.indexedDB ? "Copia local: se guarda tras cada ensayo en este navegador (no sustituye a descargar los datos)." : "Copia local: no disponible en este navegador; descargue los datos al terminar."],
+    ];
+    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : "!"} ${t}`).join("<br>");
   }
   $("#consent").addEventListener("change", actualizaBoton);
   $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -567,6 +574,9 @@
       protocoloSha256: await sha256(JSON.stringify(cfgSnap)), versionApp: versionApp(), esquema: 2,
     };
     esc_.hidden = false; esc_.classList.remove("sin-cursor");
+    try { if (esc_.requestFullscreen && !document.fullscreenElement) esc_.requestFullscreen().catch(() => {}); } catch { /* el navegador puede rechazarlo; se registra el estado real */ }
+    const onResize = () => { if (enEnsayo) s.cambiosTamano = (s.cambiosTamano || 0) + 1; };
+    addEventListener("resize", onResize);
     $("#resp").hidden = true; configuraBotones(lados);
     let cancelaPrep = false;
     const salir = () => {
@@ -590,6 +600,7 @@
       if (cancelaPrep) throw FIN;
       s.refrescoMs = refrescoMs = await mideRefresco(); s.refrescoFiable = refrescoFiable;
       hechoPrep = true; if (cancelaPrep) throw FIN;
+      s.pantalla = { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, completa: !!document.fullscreenElement, orientacion: (screen.orientation || {}).type || "" };
       refresca();
 
       if (SALIR === await pantalla({
@@ -602,6 +613,7 @@
         const b = bloques[bi];
         const nReal = bloques.filter(x => x.tipo !== "practica").length, idxReal = bloques.slice(0, bi + 1).filter(x => x.tipo !== "practica").length;
         $("#escBloque").textContent = b.tipo === "practica" ? "Práctica" : `Bloque ${idxReal} de ${nReal}`;
+        $(".esc-info").style.visibility = $(".esc-prog").style.visibility = cfgSnap.estudio.mostrarProgreso ? "visible" : "hidden";
         const cambio = bi === 0 || bloques[bi - 1].tipo !== b.tipo;
         if (cambio || cfgSnap.estructura.pausaBloques) {
           $("#resp").hidden = true; esc_.classList.remove("sin-cursor");
@@ -636,7 +648,7 @@
           }
           Object.assign(reg, { bloque: bi + 1, global: ++global });
           s.trials.push(reg); hechos++; Almacen.guarda(s);
-          $("#escProg").textContent = `${hechos} / ${total}`; $("#escBarra").style.width = `${(100 * hechos) / total}%`;
+          if (cfgSnap.estudio.mostrarProgreso) { $("#escProg").textContent = `${hechos} / ${total}`; $("#escBarra").style.width = `${(100 * hechos) / total}%`; }
         }
       }
       $("#resp").hidden = true; esc_.classList.remove("sin-cursor");
@@ -649,7 +661,8 @@
       }
     }
     finally {
-      cfg = cfgVivo;
+      cfg = cfgVivo; removeEventListener("resize", onResize);
+      try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* sin efecto */ }
       document.removeEventListener("visibilitychange", vis); removeEventListener("blur", blurF); document.removeEventListener("keydown", kEsc);
       s.fin = new Date().toISOString(); s.vias = [...new Set(s.trials.map(t => t.via).filter(Boolean))];
       if (s.trials.length) { sesiones.push(s); sinGuardar = true; Almacen.guarda(s); }
