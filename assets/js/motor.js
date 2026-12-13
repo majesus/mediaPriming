@@ -120,6 +120,14 @@
     return cfg;
   }
 
+  /* Teclas no admitidas como respuesta: modificadores, navegación, edición y las que usa la propia interfaz (Enter, espacio, Escape). */
+  const TECLAS_NO_VALIDAS = new Set(["control", "alt", "altgraph", "shift", "meta", "os", "capslock", "numlock", "scrolllock", "fn", "tab", "escape", "enter", " ", "dead", "process", "unidentified", "contextmenu", "backspace", "delete", "insert", "home", "end", "pageup", "pagedown", "arrowup", "arrowdown", "arrowleft", "arrowright", "pause", "printscreen"]);
+  function normalizaTecla(k) {
+    const t = String(k == null ? "" : k).slice(0, 12);
+    if (!t || TECLAS_NO_VALIDAS.has(t.toLowerCase()) || /^f\d{1,2}$/i.test(t) && t.length > 1) return "";
+    return t.length === 1 ? t.toLowerCase() : t;
+  }
+
   /* Normaliza un JSON importado sobre los valores por defecto, descartando claves desconocidas. */
   function normalizaConfig(entrada) {
     const cfg = clone(DEFAULTS);
@@ -139,7 +147,8 @@
     }
     const ENUMS = { "estructura.aleatorizacion": ["completa", "pasadas", "fija"], "respuesta.asignacion": ["alternar", "positivo-derecha", "positivo-izquierda", "por-codigo"], "respuesta.botones": ["auto", "siempre", "nunca"] };
     for (const [k, vals] of Object.entries(ENUMS)) { const [a, b] = k.split("."); if (!vals.includes(cfg[a][b])) cfg[a][b] = DEFAULTS[a][b]; }
-    for (const k of ["teclaIzq", "teclaDer"]) cfg.respuesta[k] = String(cfg.respuesta[k]).slice(0, 12) || DEFAULTS.respuesta[k];
+    for (const k of ["teclaIzq", "teclaDer"]) cfg.respuesta[k] = normalizaTecla(cfg.respuesta[k]) || DEFAULTS.respuesta[k];
+    if (cfg.respuesta.teclaIzq === cfg.respuesta.teclaDer) { cfg.respuesta.teclaIzq = DEFAULTS.respuesta.teclaIzq; cfg.respuesta.teclaDer = DEFAULTS.respuesta.teclaDer; }
     if (![5, 7, 9].includes(cfg.explicita.puntos)) cfg.explicita.puntos = DEFAULTS.explicita.puntos;
     cfg.estudio.consentimiento = String(cfg.estudio.consentimiento).slice(0, 4000); cfg.estudio.instrucciones = String(cfg.estudio.instrucciones).slice(0, 4000);
     cfg.explicita.objeto = String(cfg.explicita.objeto).slice(0, 80);
@@ -151,7 +160,7 @@
     cfg.categorias = (Array.isArray(cfg.categorias) ? cfg.categorias : []).filter(c => c && typeof c === "object").slice(0, 6).map((c, i) => {
       let id = String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`;
       if (RESERVADOS.has(id)) id = `cat${i + 1}`;
-      while (vistos.has(id)) id = `${id.slice(0, 20)}-${i + 1}`;
+      if (vistos.has(id)) { const base = id.slice(0, 20); let n = 2; while (vistos.has(`${base}-${n}`)) n++; id = `${base}-${n}`; }
       vistos.add(id);
       return {
         id, nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
@@ -214,6 +223,8 @@
       e.orientacion * s.bloquesOrientacion * (fijo + t.primeOrientMs) + s.practica * (fijo + t.primeMs)) / 1000);
   }
 
+  const MAX_ENSAYOS = 1200;
+
   /* ---------- Validación ---------- */
   function valida(cfg, imagenesPropias = {}) {
     const errores = [], avisos = [];
@@ -234,6 +245,11 @@
     if (!cfg.respuesta.teclaIzq || !cfg.respuesta.teclaDer || cfg.respuesta.teclaIzq === cfg.respuesta.teclaDer) errores.push("Las teclas de respuesta deben ser dos teclas distintas.");
     if (cfg.estructura.bloquesMedida < 1) errores.push("Se necesita al menos un bloque con primes.");
     if (cfg.explicita.activa && cfg.explicita.pares.length < 1) errores.push("La medida explícita necesita al menos un par de adjetivos.");
+    const rp = cfg.respuesta;
+    if (rp.tiempoMaxMs > 0 && rp.tiempoMaxMs <= rp.tiempoMinMs) errores.push("El límite superior de tiempo de respuesta debe ser mayor que el inferior.");
+    if (cfg.tiempos.ventanaMs > 0 && rp.tiempoMinMs >= cfg.tiempos.ventanaMs) errores.push("El límite inferior de tiempo de respuesta debe ser menor que la ventana de respuesta: ningún ensayo sería válido.");
+    if (cfg.tiempos.ventanaMs > 0 && rp.tiempoMaxMs > cfg.tiempos.ventanaMs) avisos.push("El límite superior de tiempo de respuesta excede la ventana de respuesta; no tendrá efecto.");
+    if (ensayosTotales(cfg) > MAX_ENSAYOS) errores.push(`La sesión tiene más de ${MAX_ENSAYOS} ensayos; reduzca bloques, repeticiones, palabras o categorías.`);
     if (cfg.tiempos.primeMs < 17) avisos.push("Un prime inferior a un fotograma (≈ 17 ms a 60 Hz) puede no mostrarse.");
     if (cfg.tiempos.ventanaMs && cfg.tiempos.ventanaMs < 500) avisos.push("Una ventana de respuesta inferior a 500 ms generará muchos tiempos agotados.");
     return { errores, avisos };
@@ -339,6 +355,8 @@
   }
   const mediana = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const MIN_VALIDOS_CELDA = 8;
+  /* Criterios de calidad temporal fijados a priori (ingeniería, no norma publicada): desviación del prime > 1,5 fotogramas (mínimo 20 ms) en más del 5 % de los ensayos de medida. */
+  const TOL_FOTOGRAMAS = 1.5, MAX_PCT_FUERA_TOLERANCIA = 5;
 
   function indice(ts, r) {
     const ok = t => clasificaEnsayo(t, r) === "";
@@ -377,10 +395,17 @@
     else if (Math.min(principal.nNeg, principal.nPos) < MIN_VALIDOS_CELDA) elegibilidad.push(`menos de ${MIN_VALIDOS_CELDA} ensayos válidos por valencia`);
     const reales = crit.map(t => t.primeMsReal).filter(Number.isFinite);
     const p = s.refrescoMs || 16.7;
+    const tol = Math.max(TOL_FOTOGRAMAS * p, 20), fuera = reales.length ? (100 * reales.filter(x => Math.abs(x - s.cfg.tiempos.primeMs) > tol).length) / reales.length : 0;
+    if (s.refrescoFiable === false) elegibilidad.push("refresco de pantalla no verificado");
+    if (fuera > MAX_PCT_FUERA_TOLERANCIA) elegibilidad.push(`temporización del prime fuera de tolerancia en el ${Math.round(fuera)} % de los ensayos`);
+    if ((s.interrupciones || []).length) elegibilidad.push(`${s.interrupciones.length} interrupción(es) durante la tarea`);
+    if (new Set(s.vias || []).size > 1) elegibilidad.push("mezcla de modalidades de respuesta");
     return {
       porCategoria, principal, orientacion: indice(ori, r), nEnsayos: ts.length, errores, tasaErrores, excluido,
       trMedio: media(rtOk), trMediana: mediana(rtOk), nValidos: rtOk.length, motivos, elegible: !elegibilidad.length, motivoNoElegible: elegibilidad.join("; "),
-      agotados: ts.filter(t => t.agotado).length, anticipados: ts.filter(t => t.respondido && Number.isFinite(t.rt) && t.rt < 150).length,
+      agotados: ts.filter(t => t.agotado).length, anticipados: ts.filter(t => t.respondido && Number.isFinite(t.rt) && r.tiempoMinMs > 0 && t.rt < r.tiempoMinMs).length,
+      erroresRespuesta: ts.filter(t => t.respondido && !t.acierto).length, omisiones: ts.filter(t => !t.respondido).length,
+      tiempoFueraDeTolerancia: fuera,
       explicita: puntuaExplicita(s.explicita, s.cfg.explicita.puntos),
       temporizacion: {
         medianaPrimeMs: mediana(reales),
@@ -414,25 +439,23 @@
   function csvResumen(sesiones) {
     const res = sesiones.map(s => ({ s, r: resume(s) }));
     const idsCat = [...new Set(sesiones.flatMap(s => s.cfg.categorias.filter(c => c.activa).map(c => c.id)))];
-    const validas = res.filter(x => x.r.elegible).map(x => x.r.principal.indice);
-    const m = media(validas), sd = dt(validas);
-    const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores", "n_tiempo_agotado", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
+    const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores_respuesta", "n_omisiones", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "indice_principal_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
-      const z = validas.length >= 3 && r.elegible && sd > 0 ? (r.principal.indice - m) / sd : "";
-      f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.motivos.anticipado || 0, r.motivos.error || 0, r.motivos.tiempo_agotado || 0, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
+      f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.anticipados, r.erroresRespuesta, r.omisiones, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
         ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
-        ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal ? r.principal.indice - c.indice : ""; }),
-        r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", z, r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
+        ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal && Math.min(c.nNeg, c.nPos) >= MIN_VALIDOS_CELDA && Math.min(r.principal.nNeg, r.principal.nPos) >= MIN_VALIDOS_CELDA ? r.principal.indice - c.indice : ""; }),
+        r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
         s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
     }
     return "﻿" + f.join("\r\n") + "\r\n";
   }
 
   /* ---------- Fidelidad con el estudio de referencia ---------- */
+  const mismaLista = cfg => JSON.stringify([cfg.palabras.positivas, cfg.palabras.negativas]) === JSON.stringify([PALABRAS_POS, PALABRAS_NEG]);
   function fidelidad(cfg, imagenesPropias = {}) {
     const e = ensayosPorBloque(cfg), s = cfg.estructura, t = cfg.tiempos, r = cfg.respuesta;
     const cats = activas(cfg), aleat = s.aleatorizacion !== "fija";
@@ -455,7 +478,7 @@
       ["Respuestas anticipadas", "No se especifica", r.tiempoMinMs ? `Se descartan las inferiores a ${r.tiempoMinMs} ms` : "No se descartan", null],
       ["Intervalo prime-palabra (ISI)", "No se especifica", `${t.isiMs} ms (SOA ${soaMs(cfg)} ms)`, null],
       ["Intervalo entre ensayos y ventana de respuesta", "No se especifican", `${t.itiMs} ms · ${t.ventanaMs || "sin límite"} ms`, null],
-      ["Lista de palabras", "No se publica", "8 + 8 palabras españolas seleccionadas con normas de valencia y activación (Stadthagen-González et al., 2017); editable", null],
+      ["Lista de palabras", "No se publica", mismaLista(cfg) ? "8 + 8 palabras españolas seleccionadas con normas de valencia y activación (Stadthagen-González et al., 2017)" : "Lista editada por el investigador: sin respaldo normativo declarado", null],
     ];
     return filas.map(([parametro, referencia, actual, ok]) => ({ parametro, referencia, actual, estado: ok === null ? "libre" : ok ? "coincide" : "difiere" }));
   }
@@ -463,7 +486,7 @@
   const API = {
     ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
-    RANGOS, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
+    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Motor = Object.freeze(API);

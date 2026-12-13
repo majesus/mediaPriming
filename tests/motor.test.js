@@ -148,12 +148,66 @@ function sesionFicticia(id, completa, delta, n = 8) {
   return { id, participante: id, inicio: "2026-01-01T00:00:00Z", completa, cfg, trials: [...mk("pareja", delta), ...mk("desconocidos", 20)], lados: { pos: "izq" }, semilla: "x" };
 }
 
-test("las sesiones incompletas no contaminan la estandarización z", () => {
-  const ses = [sesionFicticia("a", true, 0), sesionFicticia("b", true, 100), sesionFicticia("c", true, 200), sesionFicticia("d", false, 5000)];
-  const filas = M.csvResumen(ses).trim().split("\r\n"), cab = filas[0].split(","), iz = cab.indexOf("indice_principal_z"), ie = cab.indexOf("elegible_analisis");
-  const z = filas.slice(1).map(f => f.split(","));
-  assert.equal(z[3][ie], "0"); assert.equal(z[3][iz], "");
-  assert.equal(Number(z[0][iz]).toFixed(2), "-1.00"); assert.equal(Number(z[2][iz]).toFixed(2), "1.00");
+test("el resumen ya no exporta una puntuación z por pestaña (MP2-13) y las sesiones incompletas no son elegibles", () => {
+  const ses = [sesionFicticia("a", true, 0), sesionFicticia("d", false, 5000)];
+  const filas = M.csvResumen(ses).trim().split("\r\n"), cab = filas[0].split(","), ie = cab.indexOf("elegible_analisis");
+  assert.equal(cab.includes("indice_principal_z"), false);
+  assert.equal(filas[1].split(",")[ie], "1"); assert.equal(filas[2].split(",")[ie], "0");
+});
+
+test("calidad temporal, interrupciones y modalidad mixta vuelven inelegible la sesión (MP2-06)", () => {
+  const base = () => { const s = sesionFicticia("t", true, 100); s.refrescoMs = 16.7; s.trials.forEach(t => (t.primeMsReal = 300)); return s; };
+  assert.equal(M.resume(base()).elegible, true);
+  const a = base(); a.refrescoFiable = false; assert.match(M.resume(a).motivoNoElegible, /refresco/);
+  const b = base(); b.trials.forEach(t => (t.primeMsReal = 400)); assert.match(M.resume(b).motivoNoElegible, /temporización/);
+  const c = base(); c.interrupciones = [{ fase: "prime" }]; assert.match(M.resume(c).motivoNoElegible, /interrupci/);
+  const d = base(); d.vias = ["teclado", "tactil"]; assert.match(M.resume(d).motivoNoElegible, /modalidades/);
+});
+
+test("contadores coherentes: anticipados según el mínimo configurado, errores y omisiones separados (MP2-18)", () => {
+  const s = sesionFicticia("c", true, 100);
+  s.cfg.respuesta.tiempoMinMs = 300;
+  s.trials.push(ens("pos", 250, { tipo: "medida", cat: "pareja" }), ens("pos", 600, { tipo: "medida", cat: "pareja", acierto: false }), ens("neg", null, { tipo: "medida", cat: "pareja", agotado: true }));
+  const r = M.resume(s);
+  assert.equal(r.anticipados, 1); assert.equal(r.erroresRespuesta, 1); assert.equal(r.omisiones, 1);
+});
+
+test("contraste con control insuficiente es NA, nunca cero (MP2-17)", () => {
+  const s = sesionFicticia("x", true, 100);
+  s.trials = s.trials.filter(t => t.cat === "pareja" || t.val === "pos" || t.rt % 2 === 0).filter((t, i) => t.cat === "pareja" || i % 5 === 0);
+  const filas = M.csvResumen([s]).trim().split("\r\n"), cab = filas[0].split(","), v = filas[1].split(",");
+  assert.equal(v[cab.indexOf("contraste_principal_menos_desconocidos_ms")], "");
+});
+
+test("importación: ids duplicados con sufijo no provocan bucle infinito (MP2-28)", () => {
+  const id = "abcdefghijklmnopqrst";
+  const c = M.normalizaConfig({ categorias: [{ id }, { id: id + "-3" }, { id }, { id }].map((x, i) => ({ ...x, nombre: "c" + i, activa: true })) });
+  assert.equal(new Set(c.categorias.map(x => x.id)).size, 4);
+});
+
+test("teclas: se normalizan y se rechazan modificadores, navegación e iguales (MP2-10)", () => {
+  assert.equal(M.normalizaTecla("F"), "f"); assert.equal(M.normalizaTecla("Control"), ""); assert.equal(M.normalizaTecla("Enter"), ""); assert.equal(M.normalizaTecla(" "), ""); assert.equal(M.normalizaTecla("F5"), "");
+  const c = M.normalizaConfig({ respuesta: { teclaIzq: "J", teclaDer: "j" } });
+  assert.equal(c.respuesta.teclaIzq, "f"); assert.equal(c.respuesta.teclaDer, "j");
+  const d = M.normalizaConfig({ respuesta: { teclaIzq: "Meta", teclaDer: "K" } });
+  assert.equal(d.respuesta.teclaIzq, "f"); assert.equal(d.respuesta.teclaDer, "k");
+});
+
+test("validación semántica: límites de tiempo incoherentes y sesiones desmesuradas (MP2-34)", () => {
+  const c = M.crearConfig();
+  c.respuesta.tiempoMinMs = 500; c.respuesta.tiempoMaxMs = 400;
+  assert.ok(M.valida(c).errores.some(e => /límite superior/.test(e)));
+  const d = M.crearConfig(); d.tiempos.ventanaMs = 200; d.respuesta.tiempoMinMs = 300;
+  assert.ok(M.valida(d).errores.some(e => /ventana/.test(e)));
+  const e = M.crearConfig(); e.estructura.bloquesMedida = 6; e.estructura.repeticionesMedida = 4; e.palabras.positivas = Array.from({ length: 30 }, (_, i) => "p" + i); e.palabras.negativas = Array.from({ length: 30 }, (_, i) => "n" + i);
+  assert.ok(M.valida(e).errores.some(x => /más de/.test(x)));
+  assert.equal(M.valida(M.crearConfig()).errores.length, 0);
+});
+
+test("fidelidad: una lista de palabras editada pierde la etiqueta normativa (MP2-12)", () => {
+  const c = M.crearConfig(); c.palabras.positivas = ["bueno"];
+  assert.match(M.fidelidad(c).find(f => f.parametro === "Lista de palabras").actual, /sin respaldo normativo/);
+  assert.match(M.fidelidad(M.crearConfig()).find(f => f.parametro === "Lista de palabras").actual, /Stadthagen/);
 });
 
 test("contraste pareja − control en el resumen: +80 ms", () => {
