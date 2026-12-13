@@ -196,6 +196,11 @@
     desconocidos: "Marcar siempre: es el control; debe coincidir con la pareja en sexo (el sexo al que se orienta el participante), edad aproximada, encuadre y postura.",
     yo: "Opcional y fuera de McNulty: déjela desmarcada salvo que su diseño compare la actitud hacia uno mismo. Para reproducir el diseño de McNulty et al. (2013), pareja + desconocidos.",
   };
+  /* Las miniaturas se recrean en cada repintado; si una carga se interrumpe (p. ej. en móvil) se reintenta una vez. */
+  $("#listaCat").addEventListener("error", e => {
+    const im = e.target; if (!(im instanceof HTMLImageElement) || im.dataset.reintento || /^blob:/.test(im.src)) return;
+    im.dataset.reintento = "1"; const u = new URL(im.src); u.searchParams.set("r", Date.now().toString(36)); setTimeout(() => { im.src = u.href; }, 400);
+  }, true);
   function pintaCategorias() {
     const caja = $("#listaCat"); caja.replaceChildren();
     aseguraPrincipal();
@@ -211,7 +216,7 @@
           <option value="propio"${c.origen === "propio" ? " selected" : ""} data-d="Sus propias fotografías, agrupadas por persona y postura. Para replicar el estudio, suba cuatro por persona: rostro frontal, de perfil, cuerpo de pie y sentado.">Fotografías subidas por el investigador</option></select>
         ${c.origen === "ia" ? `<label class="cl" for="cj${i}">Persona de las imágenes de prueba</label><select id="cj${i}" data-cat="juego">${Object.entries(M.PERSONAS).filter(([, q]) => !q.privada || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)).map(([v, q]) => `<option value="${v}"${c.juego === v ? " selected" : ""}>${q.nombre} (4 posturas)</option>`).join("")}</select>` : ""}
         ${c.origen === "propio" ? `<div class="subir"><button type="button" class="btn-c" data-cat="subir">Subir imágenes…</button><span class="cuenta">JPG, PNG, WebP, SVG o ZIP · por persona y postura</span></div>` : ""}
-        <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" loading="lazy" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
+        <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
         <p class="ayuda">${ims.length} imagen(es) · ${new Set(ims.map(m => m.persona)).size} persona(s)${c.origen === "ia" ? " · sintéticas, solo para probar la tarea" : ""}${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
         <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime y se calculará su índice." : "No se mostrará ni se calculará su índice. Los bloques tendrán menos ensayos."} ${AYUDA_USO[c.id] || "Defina su papel en el diseño antes de activarla."}</small></span></label>
         ${tieneDefecto(c.id) ? "" : `<div class="acciones quitar"><button type="button" class="btn-c" data-cat="quitar">Quitar categoría</button></div>`}`;
