@@ -213,3 +213,10 @@ body.en-tarea{overflow:hidden}
 .siguientes li{margin:7px 0;font-size:14px;line-height:1.5}
 @media (max-width:860px){.hero-res{grid-template-columns:1fr}.tarjetas{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}.toolbar .row{justify-content:flex-start}}
 @media (max-width:720px){.hero-res{padding:16px 16px 18px}.kpis b{font-size:30px}}
+
+/* Anatomía del ensayo: columnas con ancho mínimo para que la duración no se parta */
+.linea .seg b{white-space:nowrap}
+.linea .s-pri{min-width:88px}
+.linea .s-fij{min-width:76px}
+.linea .seg>span{white-space:nowrap}
+@media (max-width:300px){.linea .s-pri{min-width:70px}.linea .s-fij{min-width:60px}.linea .seg b{font-size:17px}}
