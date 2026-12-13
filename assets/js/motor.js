@@ -13,13 +13,12 @@
 
   const clone = o => JSON.parse(JSON.stringify(o));
 
-  /* Personas de las imágenes de prueba (generadas con IA). «propias» es el archivo personal del investigador, conservado aparte. */
+  /* Personas de las imágenes de prueba (generadas con IA). Las fotografías personales no se versionan ni se publican: se cargan localmente con el modal de subida. */
   const PERSONAS = Object.freeze({
     mujerA: { nombre: "Mujer A", dir: "ia" }, hombreA: { nombre: "Hombre A", dir: "ia" },
     mujerB: { nombre: "Mujer B", dir: "ia" }, hombreB: { nombre: "Hombre B", dir: "ia" },
-    mujerP: { nombre: "Mujer, archivo del investigador", dir: "propias", privada: true }, hombreP: { nombre: "Hombre, archivo del investigador", dir: "propias", privada: true },
   });
-  const LEGADO = { mujer: "mujerP", hombre: "hombreP", mujer2: "mujerB", hombre2: "hombreB", desconocidos: "mujerB" };
+  const LEGADO = { mujer: "mujerA", hombre: "hombreA", mujer2: "mujerB", hombre2: "hombreB", desconocidos: "mujerB" };
 
   function imagenesPorDefecto(id, origen, juego) {
     if (origen === "ia") {

@@ -17,7 +17,7 @@ Resumen de la respuesta a cada incidencia. «Aplicada» = corregida en `main`; �
 | MP-11 | Parcial | Filtros de modificadores, puntero primario y vía por ensayo. Pendiente: bloqueo de modalidad en modo investigación y estados formales. |
 | MP-12 | Parcial | El aviso de datos sin guardar solo se limpia al descargar los ensayos. Pendiente (D): persistencia local (IndexedDB) y conciliación. |
 | MP-13 | Aplicada | Consentimiento y participante se reinician; identificadores aleatorios; versión y momento del consentimiento en la ficha. Pendiente (D): hoja informativa aprobada por el comité. |
-| MP-14 | Pendiente (D) | El repositorio es privado, pero GitHub Pages publica los activos. Decidir si `assets/primes/propias/` debe permanecer publicado. |
+| MP-14 | Aplicada (parcial) | Corregido el supuesto erróneo de repositorio privado: es público. Fotos retiradas de `main` y bloqueadas por CI (ver `docs/auditoria-integral-2026-12-13.md`, MP2-01). Pendiente: purga del historial. |
 | MP-15 | Pendiente (D) | Separación investigador/participante/demo. |
 | MP-16 | Parcial | Nuevo flujo `ci.yml` (sintaxis, unitarias y E2E en cada PR). Pendiente: protección de rama y aprobación humana previa al despliegue. |
 | MP-17, MP-18, MP-20, MP-21 | Pendiente (D) | Validación de palabras, instrucciones, medida explícita y preinscripción. |
