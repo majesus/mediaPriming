@@ -62,6 +62,17 @@
       sexo: "Mismo encuadre, fondo, iluminación y posturas que la pareja.",
       nota: "Solo conviene activarla si el diseño propio compara la actitud automática hacia uno mismo; no es necesaria para la réplica." }
   };
+  /* Qué subir según el estudio que se quiere reproducir y según quién sea el participante. */
+  const CASOS = {
+    pareja: { uso: "<b>Úsela en cualquier estudio</b> (marque «usar en la tarea»).", quien: "<ul><li>Suba siempre fotografías de <b>su pareja</b>, sea hombre o mujer.</li></ul>" },
+    yo: { uso: "<b>Solo en el diseño de tres categorías</b>; en el de McNulty et al. (2013) déjela desactivada, sin «usar en la tarea».", quien: "<ul><li>Suba siempre fotografías <b>suyas</b> (del participante), con el mismo encuadre, fondo e iluminación que la pareja.</li></ul>" },
+    desconocidos: { uso: "<b>Úsela en cualquier estudio</b> (marque «usar en la tarea»).", quien: "<ul><li>Si usted es <b>hombre y su pareja es una mujer</b>: suba <b>mujeres</b> desconocidas.</li><li>Si usted es <b>mujer y su pareja es un hombre</b>: suba <b>hombres</b> desconocidos.</li><li>Si su pareja es de <b>su mismo sexo</b>: suba desconocidos del sexo de su pareja.</li></ul>En todos los casos el sexo de los desconocidos es el de la pareja." }
+  };
+  function casosHtml(id) {
+    const c = CASOS[id];
+    const estudios = `<ul><li><b>McNulty, Olson, Meltzer y Shaffer (2013), <i>Science</i>:</b> active <b>pareja + desconocidos</b> y deje «uno mismo» desactivada.</li><li><b>Diseño de tres categorías</b> (descripción del mismo laboratorio en McNulty, Baker y Olson, 2014; no revisada directamente aquí): active <b>pareja + uno mismo + desconocidos</b>.</li></ul>`;
+    return `<p><b>Qué estudio reproduce.</b></p>${estudios}` + (c ? `<p><b>Esta categoría:</b> ${c.uso}</p><p><b>Según quién sea usted.</b></p>${c.quien}` : "");
+  }
   function guiaHtml(id, nombre) {
     const r = ROL[id] || { rol: "Categoría adicional definida por el investigador", personas: "<b>Una o varias personas</b>, cada una con sus posturas.", sexo: "Mantenga comparabilidad con la pareja (sexo, edad aproximada, encuadre, fondo e iluminación).", nota: "Defina su papel en el diseño antes de activarla." };
     return `<p><b>Categoría «${esc(nombre)}».</b> ${r.rol}.</p>
@@ -71,6 +82,7 @@
       <p><b>Cantidad.</b> Mínimo técnico: 2 imágenes. Recomendado: 4 por persona. Cada categoría presenta 16 ensayos por bloque, de modo que con pocas imágenes el mismo estímulo se repite (16 ÷ N veces) y se memoriza; el reparto es exactamente equilibrado cuando N divide a 8 (2, 4 u 8).</p>
       <p><b>Orden.</b> Es irrelevante: los primes se presentan en orden aleatorio.</p>
       <p><b>Formato y normalización.</b> JPG, PNG, WebP o SVG, hasta 8 MB cada una, hasta ${MAX_IMAGENES} por categoría. Use el mismo fondo, tamaño y proporción (3:4 vertical), iluminación y luminancia media similares, expresión neutra o la misma en todas, y sin texto ni elementos que identifiquen la imagen entre categorías.</p>
+      ${casosHtml(id)}
       <p><b>Elección de categorías.</b> Para una réplica fiel bastan <b>pareja + desconocidos</b>. ${r.nota}</p>`;
   }
 

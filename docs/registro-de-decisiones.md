@@ -26,6 +26,10 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 6. **Elegibilidad.** Una sesión con 20 % o más de errores no entra en el z grupal; se exporta el motivo.
 7. **Datos.** Los ensayos se descargan en CSV; el aviso de datos sin guardar solo se limpia al descargar ese CSV. No se persiste nada en servidor.
 
+## 2b. Caso de uso del investigador (13/12/2026)
+
+El participante es Manolo (hombre) y su pareja es Cristina (mujer). Por tanto: categoría 1 (pareja) = Cristina; categoría 2 (uno mismo, solo en el diseño de tres categorías) = Manolo; categoría 3 (desconocidos) = **mujeres** desconocidas, el sexo de la pareja (opción «Mujer B» por defecto). Las fotografías personales se entregan fuera del repositorio publicado como `Manolo.zip` y `Cristina.zip` (una carpeta por persona, cuatro posturas), para cargarlas con el modal de subida; no se publican en GitHub Pages. El modal incluye una guía «Qué estudio reproduce / Según quién sea usted» con las combinaciones de categorías y el sexo de los desconocidos.
+
 ## 3. Palabras del estímulo
 
 Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. La referencia y el estado de la licencia (no verificada) se muestran también en la interfaz: pestaña 01 Estudio (desplegable del panel de fidelidad), pie de página (la pestaña 02 Tarea no la repite). Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
@@ -56,6 +60,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 20 | Lista de palabras por defecto seleccionada con las normas de valencia y activación. |
 | 21 | Cita y estado de licencia de las normas visibles en la interfaz (panel «Fidelidad», sección «Fuente de las palabras por defecto y licencia»). |
 | 22 | La cita se muestra además en el pie de todas las pestañas. Por decisión del investigador no se repite en 02 Tarea (ya consta en 01 Estudio). |
+| 23 | Guía del modal de subida por estudio (McNulty et al., 2013 frente a tres categorías) y según quién sea el participante. |
 
 ## 6. Pruebas y despliegue
 
