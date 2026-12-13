@@ -390,18 +390,18 @@
     const idsCat = [...new Set(sesiones.flatMap(s => s.cfg.categorias.filter(c => c.activa).map(c => c.id)))];
     const validas = res.filter(x => x.r.elegible).map(x => x.r.principal.indice);
     const m = media(validas), sd = dt(validas);
-    const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores", "n_tiempo_agotado", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
+    const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores", "n_tiempo_agotado", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "indice_principal_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "tactil", "semilla", "lado_positivo"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "indice_principal_z", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "vias", "tactil", "semilla", "lado_positivo"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
       const z = validas.length >= 3 && r.elegible && sd > 0 ? (r.principal.indice - m) / sd : "";
-      f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.motivos.anticipado || 0, r.motivos.error || 0, r.motivos.tiempo_agotado || 0, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
+      f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.motivos.anticipado || 0, r.motivos.error || 0, r.motivos.tiempo_agotado || 0, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
         ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
         ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal ? r.principal.indice - c.indice : ""; }),
         r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", z, r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
-        s.refrescoMs ? 1000 / s.refrescoMs : "", s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
+        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
     }
     return "﻿" + f.join("\r\n") + "\r\n";
   }
