@@ -51,7 +51,7 @@
   const DEFAULTS = Object.freeze({
     v: 1,
     preset: "mcnulty2013",
-    estudio: { consentimiento: TEXTO_CONSENTIMIENTO, instrucciones: TEXTO_INSTRUCCIONES, mostrarResultados: true },
+    estudio: { consentimiento: TEXTO_CONSENTIMIENTO, instrucciones: TEXTO_INSTRUCCIONES, mostrarResultados: true, mostrarProgreso: false },
     estructura: {
       bloquesOrientacion: 1, bloquesMedida: 2, repeticionesMedida: 1, repeticionesOrientacion: 0,
       practica: 0, aleatorizacion: "completa", semilla: "", pausaBloques: true,
@@ -400,6 +400,7 @@
     if (fuera > MAX_PCT_FUERA_TOLERANCIA) elegibilidad.push(`temporización del prime fuera de tolerancia en el ${Math.round(fuera)} % de los ensayos`);
     if ((s.interrupciones || []).length) elegibilidad.push(`${s.interrupciones.length} interrupción(es) durante la tarea`);
     if (new Set(s.vias || []).size > 1) elegibilidad.push("mezcla de modalidades de respuesta");
+    if (s.cambiosTamano > 0) elegibilidad.push(`${s.cambiosTamano} cambio(s) de tamaño de la ventana durante un ensayo`);
     return {
       porCategoria, principal, orientacion: indice(ori, r), nEnsayos: ts.length, errores, tasaErrores, excluido,
       trMedio: media(rtOk), trMediana: mediana(rtOk), nValidos: rtOk.length, motivos, elegible: !elegibilidad.length, motivoNoElegible: elegibilidad.join("; "),
@@ -442,7 +443,7 @@
     const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores_respuesta", "n_omisiones", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo", "esquema", "version_app", "protocolo_sha256", "consentimiento_sha256", "consentimiento_momento"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo", "cambios_tamano", "pantalla_px", "dpr", "pantalla_completa", "esquema", "version_app", "protocolo_sha256", "consentimiento_sha256", "consentimiento_momento"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
       f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.anticipados, r.erroresRespuesta, r.omisiones, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
@@ -450,6 +451,7 @@
         ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal && Math.min(c.nNeg, c.nPos) >= MIN_VALIDOS_CELDA && Math.min(r.principal.nNeg, r.principal.nPos) >= MIN_VALIDOS_CELDA ? r.principal.indice - c.indice : ""; }),
         r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
         s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos,
+        s.cambiosTamano || 0, s.pantalla ? `${s.pantalla.w}x${s.pantalla.h}` : "", s.pantalla ? s.pantalla.dpr : "", s.pantalla ? (s.pantalla.completa ? 1 : 0) : "",
         s.esquema || "", s.versionApp || "", s.protocoloSha256 || "", (s.consentimiento && s.consentimiento.sha256) || "", (s.consentimiento && s.consentimiento.momento) || ""]));
     }
     return "﻿" + f.join("\r\n") + "\r\n";
@@ -468,7 +470,7 @@
     const ses = sesiones.map(s => ({
       id: s.id, participante: s.participante, inicio: s.inicio, fin: s.fin || null, completa: !!s.completa, recuperada: !!s.recuperada, esquema: s.esquema || null, version_app: s.versionApp || null,
       protocolo_sha256: s.protocoloSha256 || null, consentimiento: s.consentimiento || null, semilla: s.semilla, lados: s.lados, cfg: s.cfg,
-      dispositivo: { refrescoMs: s.refrescoMs || null, refrescoFiable: s.refrescoFiable !== false, tactil: !!s.tactil, vias: s.vias || [], agente: s.agente || "" },
+      dispositivo: { pantalla: s.pantalla || null, cambiosTamano: s.cambiosTamano || 0, refrescoMs: s.refrescoMs || null, refrescoFiable: s.refrescoFiable !== false, tactil: !!s.tactil, vias: s.vias || [], agente: s.agente || "" },
       interrupciones: s.interrupciones || [], explicita: s.explicita || null,
       ensayos: s.trials.map(t => ({ ...t, img: t.img ? { id: t.img.id, persona: t.img.persona || null, postura: t.img.postura || null } : null, clasificacion: t.tipo === "practica" ? "practica" : clasificaEnsayo(t, s.cfg.respuesta) || "incluido" })),
       resumen: resume(s),

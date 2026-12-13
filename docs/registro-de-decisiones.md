@@ -64,6 +64,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 24 | El modal explica cómo se reparten las imágenes entre bloques (orientación sin fotografías; las mismas imágenes en todos los bloques de medida; 16 ensayos por categoría y bloque). |
 | 25 | Retirada de fotos personales del repositorio público y bloqueo en CI (PR 26). |
 | 26 | Auditoría integral: motor, elegibilidad, entrada y configuración (PR 27) y trazabilidad de sesión (este bloque); estado por incidencia en `docs/auditoria-integral-2026-12-13.md`. |
+| 27 | Purga del historial de `main` (fotos personales) con el repositorio público; endurecimiento del lector ZIP, paquete JSON y copia local en IndexedDB (PR 29); modo participante, configuración en borrador y campos numéricos (PR 30); progreso oculto por defecto, lista previa, pantalla completa y registro de redimensionado (PR 31). Pendientes exactos al final de `docs/auditoria-integral-2026-12-13.md`. |
 
 ## 6. Pruebas y despliegue
 
