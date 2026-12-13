@@ -172,6 +172,7 @@
       <p class="ayuda">El <b>prime</b> es la imagen que se ve brevemente antes de cada palabra. El artículo indica que se mostraron fotografías de la pareja y de «diversos individuos de control», sin más detalle. Las cuatro posturas (rostro frontal, de perfil, cuerpo de pie y sentado) proceden de otras publicaciones del mismo laboratorio.</p>
       <div class="guia">
         <div><b>Usar en la tarea</b><span>Si está marcada, esas imágenes se muestran como prime y se obtiene un índice para esa categoría: el tiempo de respuesta a palabras negativas menos el de palabras positivas tras verlas. Si la desmarca, la categoría no se muestra, no se obtiene su índice y los bloques tienen menos ensayos. <i>Conviene conservar al menos una categoría de comparación además de la pareja: un índice solo se interpreta frente a otro.</i></span></div>
+        <div><b>Categorías de control</b><span>Las categorías distintas de la pareja son <b>controles</b>, no distractores: aportan la línea base frente a la que se interpreta el índice de la pareja. Sus imágenes deben ser comparables a las de la pareja en sexo, edad aproximada, encuadre y postura; solo debe variar la relación con el participante. Cada categoría agrupa <b>personas</b>, y cada persona, sus posturas: la pareja es una sola persona; los desconocidos pueden ser varias.</span></div>
         <div><b>Categoría principal</b><span>Solo decide cuál de los índices se destaca como resultado principal (en el estudio, la pareja). No cambia lo que ve la persona durante la tarea ni excluye ninguna categoría: las demás se informan igual, como comparación.</span></div>
       </div>
       <label for="c-principal" class="cl">Categoría principal de los resultados</label>
@@ -255,7 +256,31 @@
   </div>
 </dialog>
 
+<dialog id="mSubida" class="msub" aria-labelledby="msTitulo">
+  <div class="ms-cab">
+    <div><p class="cfg-eyebrow">Imágenes de prime</p><h2 id="msTitulo">Subir imágenes</h2></div>
+    <button type="button" class="config-close" id="msCerrar">Cerrar ×</button>
+  </div>
+  <div class="ms-cuerpo">
+    <details class="ms-guia" id="msGuia" open><summary>Instrucciones</summary>
+      <p><b>Qué subir.</b> Fotografías JPG, PNG, WebP o SVG de hasta 8 MB, una a una, varias a la vez o un único archivo <b>ZIP</b>. El orden de los archivos es irrelevante: los primes se presentan en orden aleatorio en cada ensayo.</p>
+      <p><b>Personas y posturas.</b> Una categoría contiene una o varias <b>personas</b>, y cada persona agrupa sus posturas (rostro frontal, perfil, cuerpo de pie, sentado). Las imágenes se añaden a la persona marcada; en un ZIP, cada subcarpeta se interpreta como una persona distinta. La postura se reconoce por el nombre del archivo (frontal, perfil, pie, sentado) y puede corregirse. En la categoría de la pareja corresponde una sola persona, como en McNulty et al. (2013); las categorías de desconocidos pueden incluir varias.</p>
+      <p><b>No son obligatorias las cuatro posturas.</b> El mínimo técnico son dos imágenes; se recomiendan cuatro por persona, porque cada categoría presenta 16 ensayos por bloque y un estímulo escaso se repite y se memoriza. El reparto es exactamente equilibrado cuando el número de imágenes divide a 8 (2, 4 u 8).</p>
+      <p><b>Comparabilidad.</b> Las imágenes de la categoría de control deben ser comparables a las de la pareja en sexo, edad aproximada, encuadre, postura, fondo e iluminación; solo debe variar la relación con el participante.</p>
+    </details>
+    <div class="ms-zona" id="msZona">
+      <p>Arrastre aquí las imágenes o un archivo ZIP</p>
+      <button type="button" class="btn-c prim" id="msElegir">Seleccionar archivos</button>
+      <input id="msArchivos" type="file" accept="image/*,.zip,application/zip" multiple hidden>
+    </div>
+    <div id="msPersonas" class="ms-personas"></div>
+    <div class="acciones"><button type="button" class="btn-c" id="msPersonaNueva">+ Añadir otra persona</button></div>
+    <p id="msAviso" class="ms-aviso" role="status" aria-live="polite"></p>
+  </div>
+  <div class="ms-pie"><span id="msCuenta" class="cuenta"></span><button type="button" class="btn-c" id="msCancelar">Cancelar</button><button type="button" class="btn-c prim" id="msUsar" disabled>Usar estas imágenes</button></div>
+</dialog>
 <script src="assets/js/motor.js?v=dev"></script>
+<script src="assets/js/subida.js?v=dev"></script>
 <script src="assets/js/selectores.js?v=dev"></script>
 <script src="assets/js/app.js?v=dev"></script>
 </body>

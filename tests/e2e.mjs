@@ -5,6 +5,21 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import assert from "node:assert/strict";
+import { deflateRawSync } from "node:zlib";
+import { writeFile } from "node:fs/promises";
+
+function crc32(b) { let c, t = crc32.t || (crc32.t = Array.from({ length: 256 }, (_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; })); c = 0xFFFFFFFF; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(entradas) { // [{nombre, datos}] → Buffer (método 8)
+  const loc = [], cen = []; let off = 0;
+  for (const { nombre, datos } of entradas) {
+    const n = Buffer.from(nombre), d = deflateRawSync(datos), crc = crc32(datos);
+    const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6); h.writeUInt16LE(8, 8); h.writeUInt32LE(crc, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(datos.length, 22); h.writeUInt16LE(n.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x800, 8); c.writeUInt16LE(8, 10); c.writeUInt32LE(crc, 16); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(datos.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42);
+    loc.push(h, n, d); cen.push(c, n); off += 30 + n.length + d.length;
+  }
+  const cd = Buffer.concat(cen), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(entradas.length, 8); e.writeUInt16LE(entradas.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...loc, cd, e]);
+}
 
 const raiz = new URL("../", import.meta.url).pathname;
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
@@ -63,11 +78,34 @@ async function ciclo(nombre, opts, movil) {
   await page.locator("#sl-tiempos-itiMs").fill("200");
   assert.equal(await page.locator("#sl-tiempos-itiMs-o").textContent(), "200 ms");
   await page.fill("#c-se", "semilla-test");
-  // imágenes propias: subir dos siluetas a la categoría «Pareja» y guardar ajustes
+  // imágenes propias: modal de subida con un ZIP de dos personas (subcarpetas) y archivos sueltos
   await elige("co0", "Fotografías subidas");
-  await page.setInputFiles("#cf0", [raiz + "assets/primes/yo-frontal.svg", raiz + "assets/primes/yo-perfil.svg"]);
-  assert.equal(await page.locator("#listaCat .cat").first().locator(".miniaturas img").count(), 2);
-  assert.equal((await page.evaluate(() => __mediaPriming.propias.pareja)).length, 2);
+  const leer = n => readFile(raiz + `assets/primes/${n}.svg`);
+  const base = await leer("yo-frontal");
+  const entradas = [["Ana/ana-frontal.svg"], ["Ana/ana-perfil.svg"], ["Ana/ana-pie.svg"], ["Ana/ana-sentado.svg"], ["Luis/luis-frontal.svg"], ["Luis/luis-perfil.svg"], ["__MACOSX/Ana/._ana-frontal.svg"]].map(([nombre]) => ({ nombre, datos: base }));
+  await writeFile("/tmp/prueba-personas.zip", zip(entradas));
+  await page.locator("#listaCat .cat").first().locator("[data-cat=subir]").click();
+  await page.waitForSelector("#mSubida[open]");
+  assert.equal(await page.locator("#msUsar").isDisabled(), true, "sin imágenes no se puede confirmar");
+  await page.setInputFiles("#msArchivos", "/tmp/prueba-personas.zip");
+  await page.waitForFunction(() => document.querySelectorAll("#msPersonas .ms-grid figure").length === 6);
+  assert.equal(await page.locator("#msPersonas .ms-pers").count(), 2, "una persona por subcarpeta");
+  assert.equal(await page.locator("#msPersonas .ms-pers").first().locator("figure").count(), 4);
+  assert.equal(await page.locator("#msPersonas select[data-k=postura]").first().inputValue(), "frontal", "postura detectada por nombre");
+  if (capt) await page.screenshot({ path: `${capt}/${nombre}-02m-modal.png` });
+  await page.locator("#msPersonas .ms-pers").nth(1).locator("[data-k=quita]").first().click();
+  assert.equal(await page.locator("#msPersonas .ms-pers").nth(1).locator("figure").count(), 1);
+  await page.click("#msUsar"); await page.waitForFunction(() => !document.querySelector("#mSubida").open);
+  const prop = await page.evaluate(() => __mediaPriming.propias.pareja.map(m => [m.persona, m.postura]));
+  assert.equal(prop.length, 5); assert.deepEqual([...new Set(prop.map(x => x[0]))].sort(), ["Ana", "Luis"]);
+  assert.equal(await page.locator("#listaCat .cat").first().locator(".miniaturas img").count(), 5);
+  // archivo suelto en una persona nueva y cancelación
+  await page.locator("#listaCat .cat").first().locator("[data-cat=subir]").click(); await page.waitForSelector("#mSubida[open]");
+  assert.equal(await page.locator("#msPersonas .ms-pers").count(), 2, "el modal recupera las personas ya subidas");
+  await page.setInputFiles("#msArchivos", [raiz + "assets/primes/yo-sentado.svg", raiz + "assets/primes/desconocidos-pie.svg"]);
+  await page.waitForFunction(() => document.querySelectorAll("#msPersonas .ms-grid figure").length === 7);
+  await page.click("#msCancelar"); await page.waitForFunction(() => !document.querySelector("#mSubida").open);
+  assert.equal((await page.evaluate(() => __mediaPriming.propias.pareja)).length, 5, "cancelar conserva lo anterior");
   const [dc] = await Promise.all([page.waitForEvent("download"), page.click("#gcfg")]);
   const json = JSON.parse(await readFile(await dc.path(), "utf8")); assert.equal(json.tiempos.itiMs, 200); assert.equal(json.categorias[0].origen, "propio");
   await elige("co0", "Imágenes de prueba");

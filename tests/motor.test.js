@@ -87,3 +87,17 @@ test("normalizaConfig descarta claves desconocidas y garantiza una principal", (
   assert.equal(c.tiempos.primeMs, 250); assert.equal("hack" in c.tiempos, false);
   assert.equal(c.categorias[0].principal, true); assert.equal(c.categorias[0].id, "ab");
 });
+
+test("cicladorPersonas: cada persona aparece por igual y sus posturas rotan sin repetirse", () => {
+  const ims = ["A", "B"].flatMap(p => ["frontal", "perfil", "pie", "sentado"].map(o => ({ id: p + o, nombre: p + o, persona: p, postura: o })));
+  const c = M.cicladorPersonas(ims, M.mulberry32(7)), v = Array.from({ length: 8 }, c);
+  assert.equal(v.filter(x => x.persona === "A").length, 4);
+  for (const p of ["A", "B"]) assert.equal(new Set(v.filter(x => x.persona === p).map(x => x.postura)).size, 4);
+});
+
+test("una sola persona (pareja): las cuatro posturas se reparten por igual en 8 ensayos", () => {
+  const ims = M.imagenesPorDefecto("pareja", "ia", "mujerA");
+  const c = M.cicladorPersonas(ims, M.mulberry32(3)), cuenta = {};
+  Array.from({ length: 8 }, c).forEach(x => (cuenta[x.postura] = (cuenta[x.postura] || 0) + 1));
+  assert.deepEqual(Object.values(cuenta), [2, 2, 2, 2]);
+});
