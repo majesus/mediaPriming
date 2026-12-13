@@ -75,7 +75,7 @@
       host.innerHTML = `<div class="sl-top"><label for="${id}">${esc(sp.t)}</label><output id="${id}-o" for="${id}"></output></div>
         <div class="sl-track"><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" data-k="${k}" data-t="int" aria-describedby="${id}-w"><i class="sl-ref" style="--r:${r}" aria-hidden="true"></i></div>
         <div class="sl-esc" aria-hidden="true"><span>${esc(fmtSlider(k, mn))}</span><span>${esc(fmtSlider(k, mx))}</span></div>
-        <div class="sl-estudio"><span class="tag${sp.ref.libre ? " libre" : ""}">${sp.ref.libre ? "No especificado" : "McNulty"}</span><span>${esc(sp.ref.txt)}</span></div>
+        <div class="sl-estudio"><span class="tag${sp.ref.libre ? " libre" : ""}">${sp.ref.libre ? "No especificado" : "Valor en McNulty"}</span><span>${esc(sp.ref.txt)}</span></div>
         <p class="sl-why" id="${id}-w">${esc(sp.why)}</p>`;
     });
   }
@@ -293,7 +293,9 @@
     if (!v.errores.length && !v.avisos.length) msgs.push(`<p>Configuración válida.</p>`);
     $("#avisosCfg").innerHTML = msgs.join("");
     const dif2 = M.fidelidad(cfg, propias).filter(f => f.estado === "difiere").length;
-    $("#cfgEstado").innerHTML = (dif2 ? `<p><b>${dif2} desviación(es) respecto a McNulty</b>Los cambios son legítimos si son intencionados; la pestaña «Estudio» detalla cada una.</p>` : `<p class="ok"><b>Réplica fiel</b>Coincide con el procedimiento publicado de McNulty et al. (2013).</p>`)
+    const nomProc = cfg.preset === "personalizado" ? "Personalizado" : M.PRESETS[cfg.preset].nombre;
+    const mh = $(".masthead-text"); if (mh) mh.innerHTML = `Laboratorio de priming afectivo<br>${esc(cfg.preset === "mcnulty2013" ? "Réplica de McNulty et al. (2013)" : nomProc)}`;
+    $("#cfgEstado").innerHTML = (dif2 ? `<p><b>Procedimiento: ${esc(nomProc)}</b>${dif2} diferencia(s) con el estudio de McNulty et al. (2013). Son legítimas si son intencionadas; la pestaña «Estudio» detalla cada una.</p>` : `<p class="ok"><b>Réplica fiel</b>Coincide con el procedimiento publicado de McNulty et al. (2013).</p>`)
       + v.errores.map(t => `<p class="err">${esc(t)}</p>`).join("") + v.avisos.map(t => `<p>${esc(t)}</p>`).join("")
       + (notaCfg ? `<p class="${notaCfg.err ? "err" : ""}">${esc(notaCfg.txt)}</p>` : "");
     $("#txtConsent").textContent = cfg.estudio.consentimiento;
