@@ -78,6 +78,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 38 | Nuevos documentos: `docs/tareas-pendientes.md` (seguimiento con códigos T, E, D, C, R) y `docs/protocolo-de-actuacion.md` (guía de uso en la aplicación y protocolo general). Se detectan 18 ramas remotas fusionadas y 18 referencias de PR con fotografías en el historial: la purga de `main` no las alcanzó. |
 | 39 | Fase 01 de la aplicación: panel desplegable «Protocolos de procedimiento y de actuación» (9 etapas, con respaldo bibliográfico o marca GAP/INFERENCIA) sobre «Fuentes del procedimiento»; prueba E2E en escritorio y móvil. |
 | 40 | Auditoría MP4 (66 incidencias): contrastada con main; aplicadas MP4-22, 27, 28, 35, 41 y parcialmente 29, 45, 53 (PR 47-48); estado por incidencia en `docs/auditoria-mp4-2026-12-13.md`. Dictamen NO-GO confirmatorio se mantiene (pendientes D/V/R). |
+| 41 | Fase 01: nuevo apartado «Fuentes del cuestionario estructurado (medida explícita)» con McNulty et al. (2013, suplemento y apéndice), Karney y Bradbury (1997) y Funk y Rogge (2007); volumen, páginas y DOI no reproducidos por no verificados. |
 
 ## 6. Pruebas y despliegue
 
