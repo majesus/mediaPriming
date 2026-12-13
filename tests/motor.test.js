@@ -165,3 +165,38 @@ test("la sesión con celdas insuficientes no es elegible", () => {
   const r = M.resume(sesionFicticia("a", true, 100, 3));
   assert.equal(r.elegible, false); assert.match(r.motivoNoElegible, /ensayos válidos/);
 });
+
+/* ---- Auditoría: importación robusta y posturas ---- */
+test("normalizaConfig resiste entradas hostiles sin lanzar y conserva un estado válido", () => {
+  const malos = [
+    { categorias: [null, 3, "x", { id: "__proto__", nombre: 5 }, { id: "constructor" }, { id: "a" }, { id: "a" }] },
+    { palabras: { positivas: [null, 5, " Feliz ", "feliz", ""], negativas: "x" } },
+    { explicita: { pares: [["a"], [1, 2], ["bueno", "malo"], null], puntos: 6 } },
+    { estructura: { aleatorizacion: "inventada" }, respuesta: { asignacion: "x", botones: "y", teclaIzq: "<b>" + "z".repeat(99) } },
+    { categorias: [] }, null, 5, "texto", [],
+  ];
+  for (const m of malos) {
+    const c = M.normalizaConfig(m);
+    assert.ok(c.categorias.length >= 1);
+    assert.equal(new Set(c.categorias.map(x => x.id)).size, c.categorias.length, "ids únicos");
+    assert.ok(!c.categorias.some(x => ["__proto__", "constructor"].includes(x.id)));
+    assert.equal(c.categorias.filter(x => x.activa && x.principal).length, c.categorias.some(x => x.activa) ? 1 : 0);
+    assert.ok([5, 7, 9].includes(c.explicita.puntos));
+    assert.ok(["completa", "pasadas", "fija"].includes(c.estructura.aleatorizacion));
+    assert.ok(c.respuesta.teclaIzq.length <= 12);
+    assert.ok(c.palabras.positivas.every(w => typeof w === "string" && w));
+    assert.ok(c.explicita.pares.every(p => p.length === 2));
+    assert.doesNotThrow(() => M.valida(c, {}));
+  }
+  assert.deepEqual(M.normalizaConfig({ palabras: { positivas: [" Feliz ", "feliz", "alegre"], negativas: ["triste"] } }).palabras.positivas, ["Feliz", "feliz", "alegre"]);
+});
+
+test("detectaPostura reconoce las compuestas antes que las genéricas", () => {
+  require("../assets/js/subida.js");
+  const d = globalThis.Subida.detectaPostura;
+  assert.equal(d("rostro-perfil.jpg"), "perfil");
+  assert.equal(d("ana-frontal.svg"), "frontal");
+  assert.equal(d("ana_pie.jpg"), "pie");
+  assert.equal(d("cuerpo-sentado.png"), "sentado");
+  assert.equal(d("IMG_0042.jpg"), "");
+});
