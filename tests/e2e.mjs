@@ -127,7 +127,15 @@ async function ciclo(nombre, opts, movil) {
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-02-config.png` });
   await page.locator("#config .cfg-body").evaluate(e => (e.scrollTop = 1500)); await page.waitForTimeout(100);
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-02b-config.png` });
-  await page.click("#config .config-close");
+  { // cerrar sin aplicar descarta el borrador
+    await page.click("#aplicar"); await page.waitForFunction(() => !document.querySelector("#config").open);
+    await page.click("#btnCfg"); await page.waitForFunction(() => document.querySelector("#config").classList.contains("abierto")); await page.waitForTimeout(450);
+    await page.evaluate(() => { const s = document.querySelector("#sl-tiempos-itiMs"); s.value = "900"; s.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.click("#config .config-close"); await page.waitForFunction(() => !document.querySelector("#config").open);
+    assert.equal(await page.evaluate(() => __mediaPriming.cfg.tiempos.itiMs), 200, "cerrar sin aplicar restaura la configuración anterior");
+    await page.click("#btnCfg"); await page.waitForFunction(() => document.querySelector("#config").classList.contains("abierto")); await page.waitForTimeout(450);
+  }
+  await page.click("#aplicar");
   await page.waitForFunction(() => !document.querySelector("#config").open);
   await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
   assert.equal(await page.locator("#btnIniciar").isDisabled(), true);
@@ -164,6 +172,18 @@ async function ciclo(nombre, opts, movil) {
   // copia local: tras recargar, la sesión se recupera desde IndexedDB
   await page.waitForTimeout(300); await page.reload(); await page.waitForFunction(() => window.__mediaPriming && __mediaPriming.sesiones.length === 1);
   assert.equal(await page.evaluate(() => __mediaPriming.sesiones[0].recuperada), true);
+  { // modo participante: oculta vistas, fuerza Tarea y exige la clave para salir
+    await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
+    let respuesta = "clave-1"; page.on("dialog", d => d.accept(d.type() === "prompt" ? respuesta : undefined)); await page.click("#btnParticipante");
+    await page.waitForFunction(() => document.body.classList.contains("modo-participante"));
+    assert.equal(await page.locator("#tabs").isVisible(), false); assert.equal(await page.locator("#btnCfg").isVisible(), false);
+    await page.evaluate(() => { location.hash = "#resultados"; }); await page.waitForTimeout(150);
+    assert.equal(await page.locator("#v-resultados").isHidden(), true, "no se puede entrar a Resultados en modo participante");
+    respuesta = "mala"; await page.click("#btnSalirPart"); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.body.classList.contains("modo-participante")), true, "clave incorrecta no sale");
+    respuesta = "clave-1"; await page.click("#btnSalirPart");
+    await page.waitForFunction(() => !document.body.classList.contains("modo-participante"));
+  }
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 

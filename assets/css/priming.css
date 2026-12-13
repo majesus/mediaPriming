@@ -225,3 +225,9 @@ body.en-tarea{overflow:hidden}
 #tablaRes th:not(.fnom):not(:first-child),#tablaRes td{text-align:center;padding-left:6px;padding-right:6px}
 #tablaRes th[scope=col]{vertical-align:bottom}
 #tablaRes th[scope=col]:first-child{text-align:left}
+
+/* Modo participante: oculta las vistas de investigación. No es una barrera de seguridad, solo evita accesos accidentales. */
+.btn-salir-part{display:none;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;opacity:.55;cursor:pointer;text-decoration:underline}
+.modo-participante #tabs,.modo-participante .config-trigger,.modo-participante #abrirCfg2,.modo-participante #btnParticipante{display:none!important}
+.modo-participante .btn-salir-part{display:inline}
+.cfg-nota-pie{font-size:11px;opacity:.7;margin-right:auto}
