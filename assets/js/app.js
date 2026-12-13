@@ -9,6 +9,7 @@
   const signo = (n, d = 0) => (Number.isFinite(n) ? (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n), d) : "—");
 
   let cfg = M.crearConfig();
+  let consentVisto = null;
   const propias = {};            // { catId: [{id, nombre, url}] } — solo en memoria
   const sesiones = [];           // sesiones de esta pestaña
   let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60, refrescoFiable = true;
@@ -143,7 +144,8 @@
     el.addEventListener("keydown", e => {
       if (e.key === "Tab" || e.key === "Escape" || e.key === "Shift") return;
       e.preventDefault(); e.stopPropagation();
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const k = M.normalizaTecla(e.key), otra = el.dataset.k.endsWith("teclaIzq") ? cfg.respuesta.teclaDer : cfg.respuesta.teclaIzq;
+      if (!k || k === otra) { el.title = !k ? "Esa tecla no puede usarse como respuesta (modificadores, navegación, Enter, espacio, Escape y teclas de función)." : "Las dos teclas de respuesta deben ser distintas."; el.value = cfg.respuesta[el.dataset.k.split(".")[1]]; avisoCfg(el.title); return; }
       set(cfg, el.dataset.k, k); el.value = k; marcaPersonalizado(); refresca();
     });
     el.addEventListener("focus", () => el.select());
@@ -259,9 +261,10 @@
       if (f.size > 1024 * 1024) throw new Error("grande");
       const nueva = M.normalizaConfig(JSON.parse(await f.text()));
       nueva.preset = "personalizado";
+      Object.keys(propias).forEach(k => { propias[k].forEach(m => URL.revokeObjectURL(m.url)); delete propias[k]; }); // las imágenes de otra configuración no se reutilizan (MP2-11)
       cfg = nueva;
       poblarFormulario(); refresca();
-      avisoCfg(`Ajustes cargados desde «${f.name}». Las categorías con imágenes propias requieren volver a subirlas.`);
+      avisoCfg(`Ajustes cargados desde «${f.name}». Se han descartado las imágenes subidas: las categorías con imágenes propias requieren volver a subirlas y verificarlas.`);
     } catch { avisoCfg(`No se pudo leer «${f.name}» como archivo de ajustes de mediaPriming.`, true); }
   });
 
@@ -299,7 +302,7 @@
     $("#badgeDur").textContent = `≈ ${Math.max(1, Math.round(dur / 60))} min`;
 
     const fid = M.fidelidad(cfg, propias), dif = fid.filter(f => f.estado === "difiere").length;
-    $("#badgeFid").textContent = dif ? `${dif} desviación(es) respecto al estudio` : "Sin desviaciones declaradas";
+    $("#badgeFid").textContent = dif ? `Adaptación no certificada · ${dif} desviación(es)` : "Adaptación no certificada · sin desviaciones declaradas";
     $("#tablaFid tbody").innerHTML = fid.map(f => `<tr><td>${esc(f.parametro)}</td><td>${esc(f.referencia)}</td><td>${esc(f.actual)}</td><td><span class="est ${f.estado}">${f.estado}</span></td></tr>`).join("");
 
     const msgs = [...v.errores.map(t => `<p class="err">${esc(t)}</p>`), ...v.avisos.map(t => `<p>${esc(t)}</p>`)];
@@ -311,6 +314,8 @@
     $("#cfgEstado").innerHTML = (dif2 ? `<p><b>Procedimiento: ${esc(nomProc)}</b>${dif2} diferencia(s) con el estudio de McNulty et al. (2013). Son legítimas si son intencionadas; la pestaña «Estudio» detalla cada una.</p>` : `<p class="ok"><b>Réplica fiel</b>Coincide con el procedimiento publicado de McNulty et al. (2013).</p>`)
       + v.errores.map(t => `<p class="err">${esc(t)}</p>`).join("") + v.avisos.map(t => `<p>${esc(t)}</p>`).join("")
       + (notaCfg ? `<p class="${notaCfg.err ? "err" : ""}">${esc(notaCfg.txt)}</p>` : "");
+    if (consentVisto !== null && consentVisto !== cfg.estudio.consentimiento) $("#consent").checked = false; // un texto distinto exige nueva confirmación (MP2-09)
+    consentVisto = cfg.estudio.consentimiento;
     $("#txtConsent").textContent = cfg.estudio.consentimiento;
     $("#fases").innerHTML = [
       ["Instrucciones", "Se explican la tarea y las teclas de respuesta."],
@@ -436,16 +441,16 @@
       const kd = e => {
         if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt: e.timeStamp - onset, via: "teclado" }); }
+        if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true }); return; } fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt, via: "teclado" }); }
       };
       const pd = e => {
         if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
         const b = e.target.closest("[data-lado]");
-        if (b) { e.preventDefault(); fin({ lado: b.dataset.lado, rt: e.timeStamp - onset, via: e.pointerType === "touch" ? "tactil" : e.pointerType === "pen" ? "lapiz" : "raton" }); }
+        if (b) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true }); return; } fin({ lado: b.dataset.lado, rt, via: e.pointerType === "touch" ? "tactil" : e.pointerType === "pen" ? "lapiz" : "raton" }); }
       };
       document.addEventListener("keydown", kd, true); $("#resp").addEventListener("pointerdown", pd);
       hookRespuesta = () => fin({ interrumpido: true });
-      if (ventana > 0) (async () => { while (vivo) { const ts = await frame(); if (!vivo) break; if (ts >= onset + ventana - refrescoMs / 2) { fin({ agotado: true }); break; } } })();
+      if (ventana > 0) (async () => { while (vivo) { const ts = await frame(); if (!vivo) break; if (ts >= onset + ventana) { fin({ agotado: true }); break; } } })();
     });
   }
 
@@ -736,7 +741,7 @@
   function pintaSesion() {
     const s = sesiones.find(x => x.id === $("#selSesion").value); if (!s) return;
     const total = $("#resCuerpo").clientWidth || 640, cwFull = Math.max(320, total - 34), cw = Math.max(320, Math.min(640, total < 860 ? total - 34 : (total - 14) * 0.55 - 34));
-    const r = M.resume(s), d = r.principal, c = s.cfg, sig = significancia(d), umbral = c.respuesta.umbralErrores;
+    const r = M.resume(s), d = r.principal, c = s.cfg, sig = r.elegible ? significancia(d) : "nd", umbral = c.respuesta.umbralErrores;
     const cats = Object.values(r.porCategoria), nomD = d ? d.nombre : "la categoría principal";
     const nombreMin = nomD.charAt(0).toLowerCase() + nomD.slice(1);
     const filas = [...cats, { nombre: "Asteriscos (orientación)", ...r.orientacion }];
@@ -753,7 +758,7 @@
       [minN >= 8 ? "ok" : "warn", `Ensayos válidos por celda (imagen × tipo de palabra): mínimo ${minN}.${minN >= 8 ? "" : " Con menos de 8 el índice individual es muy inestable; añada bloques o repeticiones."}`],
       [s.refrescoFiable === false ? "warn" : "ok", s.refrescoFiable === false ? "No se pudo medir la frecuencia de refresco de la pantalla; se asumieron 60 Hz. Los tiempos de esta sesión no son fiables." : `Frecuencia de refresco medida: ${fmt(1000 / (s.refrescoMs || 16.7), 0)} Hz.`],
       [(s.interrupciones || []).length ? "warn" : "ok", (s.interrupciones || []).length ? `${s.interrupciones.length} interrupción(es) (pérdida de foco o salida): el ensayo en curso se repitió. Consulte los intentos en la exportación.` : "Sin interrupciones."],
-      [r.anticipados ? "warn" : "ok", r.anticipados ? `${r.anticipados} respuesta(s) en menos de 150 ms: posibles anticipaciones sin leer la palabra${c.respuesta.tiempoMinMs ? " (excluidas del índice)" : ""}.` : "Sin respuestas anticipadas (menos de 150 ms)."],
+      [r.anticipados ? "warn" : "ok", r.anticipados ? `${r.anticipados} respuesta(s) en menos de ${c.respuesta.tiempoMinMs} ms: posibles anticipaciones sin leer la palabra (excluidas del índice).` : (c.respuesta.tiempoMinMs ? `Sin respuestas anticipadas (menos de ${c.respuesta.tiempoMinMs} ms).` : "Sin criterio de anticipación activo.")],
       [tact ? "info" : "ok", tact ? "Respuesta táctil: la pantalla añade latencia y ruido. No mezcle en un mismo análisis sesiones táctiles y con teclado." : "Respuesta con teclado: menor latencia y más fiable para tiempos de reacción."],
     ];
     const ic = { ok: "✓", warn: "!", info: "i" };
@@ -810,7 +815,7 @@
     <div class="panel d siguientes"><div class="panelhead"><h2>${exp !== null ? "08" : "07"} / Siguiente paso</h2></div>
       <ol>
         <li><b>Descargue los datos.</b> «Ensayos .csv» tiene un registro por ensayo; «Resumen .csv» una fila por sesión, con los índices por categoría.</li>
-        <li><b>Recoja más participantes.</b> Esta sesión es una sola persona (${nSes} en esta pestaña). Con tres o más sesiones válidas, el resumen añade la puntuación z del índice, como en el estudio.</li>
+        <li><b>Recoja más participantes.</b> Esta sesión es una sola persona (${nSes} en esta pestaña). El resumen exporta el índice de cada sesión en milisegundos; el análisis grupal debe hacerse sobre el conjunto consolidado, con el mismo protocolo en todas las sesiones, y no sobre una puntuación estandarizada de esta pestaña.</li>
         <li><b>Analice y compare.</b> Contraste el índice de la categoría principal con los de las categorías de comparación y con el del bloque de orientación (prime neutro).</li>
       </ol>
       <div class="actions"><button type="button" class="btn red" id="dl2">Descargar ensayos .csv ↓</button><button type="button" class="btn red" id="dl3">Descargar resumen .csv ↓</button><a class="btn primary" href="#tarea">Nueva sesión →</a></div></div>`;
