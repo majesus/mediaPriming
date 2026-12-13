@@ -725,7 +725,8 @@
       cancelaPantalla = () => res(SALIR);
       $("#resp").hidden = true;
       const n = c.explicita.puntos;
-      const items = c.explicita.pares.map(([pos, neg]) => ({ pos, neg, inv: c.explicita.aleatorizarPolaridad && rng() < 0.5 }));
+      const orig = c.explicita.polaridadOriginal && c.explicita.pares.length === M.POLARIDAD_ORIGINAL.length;
+      const items = c.explicita.pares.map(([pos, neg], i) => ({ pos, neg, inv: orig ? M.POLARIDAD_ORIGINAL[i] : (c.explicita.aleatorizarPolaridad && rng() < 0.5) }));
       lienzo.innerHTML = `<form class="exp" novalidate><h2>Su valoración</h2><p class="hint">Indique en qué punto entre los dos adjetivos situaría ${esc(c.explicita.objeto)}.</p>
         ${items.map((it, i) => {
           const izq = it.inv ? it.pos : it.neg, der = it.inv ? it.neg : it.pos;

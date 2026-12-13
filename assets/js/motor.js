@@ -44,10 +44,14 @@
   const PARES_EXPLICITOS = [
     ["interesante", "aburrido"], ["bueno", "malo"], ["agradable", "desagradable"],
     ["lleno", "vacío"], ["fuerte", "débil"], ["satisfecho", "insatisfecho"],
-    ["amistoso", "solitario"], ["sólido", "frágil"], ["gratificante", "decepcionante"],
+    ["amistoso", "solitario"], ["robusto", "frágil"], ["gratificante", "decepcionante"],
     ["esperanzador", "desalentador"], ["placentero", "desdichado"], ["relajado", "tenso"],
     ["estable", "inestable"], ["feliz", "triste"], ["apacible", "estresante"],
   ];
+
+  // Lado del polo POSITIVO en el cuestionario original (apéndice en línea): true = positivo a la izquierda.
+  // Orden: interesting, good, pleasant, full, strong, satisfied, friendly, sturdy, rewarding, hopeful, enjoyable, relaxed, stable, happy, peaceful.
+  const POLARIDAD_ORIGINAL = [true, false, false, true, false, true, false, true, true, false, true, false, true, true, false];
 
   const TEXTO_CONSENTIMIENTO =
     "He sido informado/a de la finalidad de la tarea, de que mis respuestas se registran únicamente en este navegador hasta que la persona investigadora las descargue, y de que puedo abandonar la sesión en cualquier momento.";
@@ -73,7 +77,7 @@
       { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "ia", juego: "hombreA" },
       { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "mujerB" },
     ],
-    explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
+    explicita: { activa: true, objeto: "su matrimonio", puntos: 7, polaridadOriginal: true, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
   });
 
   /* Rangos admisibles de cada parámetro numérico (única fuente para sliders y normalización). */
@@ -541,7 +545,7 @@
   }
 
   const API = {
-    ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
+    ORIENTACIONES, PERSONAS, POLARIDAD_ORIGINAL, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
     RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, MIN_COBERTURA_CELDA_PCT, celdaOk, datasetTipo, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, paqueteJson, fidelidad, puntuaExplicita, media,
   };
