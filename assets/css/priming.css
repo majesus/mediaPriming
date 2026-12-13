@@ -241,3 +241,21 @@ body.en-tarea{overflow:hidden}
 .modo-participante #tabs,.modo-participante .config-trigger,.modo-participante #abrirCfg2,.modo-participante #btnParticipante{display:none!important}
 .modo-participante .btn-salir-part{display:inline-block}
 .cfg-nota-pie{font-size:11px;opacity:.7;margin-right:auto}
+
+/* Protocolos de actuación (fase 01) */
+details.proto{border-top:var(--rule-block) solid var(--accent);background:var(--cream);padding:0 14px 14px;margin-top:16px}
+details.proto>summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 0 8px;font:800 11px/1.3 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-dark)}
+details.proto>summary::-webkit-details-marker{display:none}
+details.proto>summary::after{content:"▸";color:var(--accent);transition:transform .2s}
+details.proto[open]>summary::after{transform:rotate(90deg)}
+.etapas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:10px 0 4px}
+.etapa{border-top:var(--rule-sub) solid var(--dark);padding:10px 0 12px;min-width:0}
+.etapa-n{margin:0 0 6px;display:flex;align-items:baseline;gap:10px;font:800 11px/1.35 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--dark)}
+.etapa-n em{font:400 28px/.9 var(--disp);color:var(--accent);font-style:normal;letter-spacing:.02em}
+.etapa-pasos{margin:0 0 8px;padding:0 0 0 18px;font-size:13.5px;line-height:1.55;color:var(--dark)}
+.etapa-pasos li{margin:0 0 5px}
+.etapa-resp{margin:0;font-size:12.5px;line-height:1.5;color:var(--slate)}
+.etapa-resp b{font:800 10px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dark)}
+.etapa-marca{display:inline-block;font:800 9.5px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--accent-dark);color:var(--accent-dark);padding:2px 5px;margin-left:2px;vertical-align:1px}
+@media(max-width:760px){.etapas{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){details.proto>summary::after{transition:none}}

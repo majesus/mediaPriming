@@ -219,6 +219,23 @@ async function alcance() {
   await ctx.close();
 }
 
+/* Protocolos de actuación: panel desplegable sobre «Fuentes del procedimiento», sin desbordar en móvil. */
+async function protocolos() {
+  for (const [w, h] of [[1280, 800], [390, 800]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage();
+    await page.goto(url);
+    assert.equal(await page.locator("details#protocolos").evaluate(d => d.open), false);
+    assert.equal(await page.locator("details#protocolos + details > summary").textContent(), "Fuentes del procedimiento");
+    await page.click("details#protocolos > summary");
+    assert.equal(await page.locator("details#protocolos .etapa").count(), 9);
+    assert.match(await page.locator("details#protocolos").textContent(), /Preinscripción y plan de análisis/);
+    const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(sobra <= 1, "desbordamiento horizontal: " + sobra);
+    await page.locator("details#protocolos").screenshot({ path: `/tmp/protocolos-${w}.png` });
+    await ctx.close();
+  }
+}
+
 /* Robustez: estímulo roto bloquea el inicio; salir durante la fase de prime cancela sin esperar a la diana. */
 async function robustez() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
@@ -253,5 +270,6 @@ try {
   await robustez();
   await contratos();
   await alcance();
+  await protocolos();
   console.log("E2E correcto");
 } finally { await browser.close(); srv.close(); }
