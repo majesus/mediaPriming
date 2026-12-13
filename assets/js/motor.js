@@ -56,6 +56,25 @@
     explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
   });
 
+  /* Rangos admisibles de cada parámetro numérico (única fuente para sliders y normalización). */
+  const RANGOS = Object.freeze({
+    "estructura.bloquesOrientacion": [0, 2, 1],
+    "estructura.bloquesMedida": [1, 6, 1],
+    "estructura.repeticionesMedida": [1, 4, 1],
+    "estructura.repeticionesOrientacion": [0, 6, 1],
+    "estructura.practica": [0, 24, 4],
+    "tiempos.primeMs": [17, 600, 1],
+    "tiempos.primeOrientMs": [17, 600, 1],
+    "tiempos.mascaraMs": [0, 200, 10],
+    "tiempos.isiMs": [0, 500, 5],
+    "tiempos.itiMs": [200, 3000, 100],
+    "tiempos.ventanaMs": [0, 5000, 100],
+    "respuesta.umbralErrores": [0, 50, 1],
+    "respuesta.tiempoMinMs": [0, 500, 10],
+    "respuesta.tiempoMaxMs": [0, 5000, 100],
+    "explicita.puntos": [5, 9, 2],
+  });
+
   const PRESETS = {
     mcnulty2013: { nombre: "Réplica de McNulty et al. (2013)", cambios: {} },
     fazio1995: {
@@ -98,6 +117,11 @@
       else if (d && typeof d === "object") {
         if (e && typeof e === "object") for (const k of Object.keys(d)) if (k in e && typeof e[k] === typeof d[k]) cfg[sec][k] = clone(e[k]);
       } else if (typeof e === typeof d) cfg[sec] = e;
+    }
+    for (const [k, [mn, mx]] of Object.entries(RANGOS)) {
+      const [a, b] = k.split(".");
+      const v = Number(cfg[a][b]);
+      cfg[a][b] = Math.min(mx, Math.max(mn, Number.isFinite(v) ? Math.round(v) : DEFAULTS[a][b]));
     }
     cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
       id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
@@ -235,12 +259,20 @@
   const media = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
   const dt = a => { if (a.length < 2) return NaN; const m = media(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
 
+  /* Cuantil t de Student (bilateral 95 %) por aproximación de Cornish-Fisher. */
+  function t975(df) { const z = 1.959964; return df > 0 ? z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df * df) : NaN; }
+
   function indice(ts, r) {
     const ok = t => t.respondido && Number.isFinite(t.rt) && (!r.soloAciertos || t.acierto) &&
       (r.tiempoMinMs <= 0 || t.rt >= r.tiempoMinMs) && (r.tiempoMaxMs <= 0 || t.rt <= r.tiempoMaxMs);
     const neg = ts.filter(t => t.val === "neg" && ok(t)).map(t => t.rt);
     const pos = ts.filter(t => t.val === "pos" && ok(t)).map(t => t.rt);
-    return { trNeg: media(neg), trPos: media(pos), nNeg: neg.length, nPos: pos.length, indice: media(neg) - media(pos) };
+    const vN = dt(neg) ** 2, vP = dt(pos) ** 2;
+    const se = Math.sqrt(vN / neg.length + vP / pos.length);
+    const df = (vN / neg.length + vP / pos.length) ** 2 / ((vN / neg.length) ** 2 / (neg.length - 1) + (vP / pos.length) ** 2 / (pos.length - 1));
+    const ic = Number.isFinite(se) && Number.isFinite(df) ? t975(df) * se : NaN;
+    return { trNeg: media(neg), trPos: media(pos), nNeg: neg.length, nPos: pos.length, indice: media(neg) - media(pos),
+      sdNeg: dt(neg), sdPos: dt(pos), se, ic95: ic, seNeg: Math.sqrt(vN / neg.length), sePos: Math.sqrt(vP / pos.length) };
   }
 
   function puntuaExplicita(exp, puntos) {
@@ -258,10 +290,13 @@
     const tasaErrores = ts.length ? (100 * errores) / ts.length : NaN;
     const excluido = r.umbralErrores > 0 && tasaErrores >= r.umbralErrores;
     const diana = Object.values(porCategoria).find(c => c.diana) || null;
+    const rtOk = ts.filter(t => t.respondido && t.acierto && Number.isFinite(t.rt)).map(t => t.rt);
     const reales = crit.map(t => t.primeMsReal).filter(Number.isFinite);
     const p = s.refrescoMs || 16.7;
     return {
       porCategoria, diana, orientacion: indice(ori, r), nEnsayos: ts.length, errores, tasaErrores, excluido,
+      trMedio: media(rtOk), trMediana: rtOk.length ? [...rtOk].sort((a, b) => a - b)[Math.floor(rtOk.length / 2)] : NaN, nValidos: rtOk.length,
+      agotados: ts.filter(t => t.agotado).length, anticipados: ts.filter(t => t.respondido && t.rt < 150).length,
       explicita: puntuaExplicita(s.explicita, s.cfg.explicita.puntos),
       temporizacion: {
         medianaPrimeMs: reales.length ? [...reales].sort((a, b) => a - b)[Math.floor(reales.length / 2)] : NaN,
@@ -340,7 +375,7 @@
   const API = {
     ORIENTACIONES, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, asignaLados,
-    indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
+    RANGOS, t975, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Motor = Object.freeze(API);

@@ -23,6 +23,8 @@ El artículo de *Science* describe el prime de 300 ms, el índice y el diferenci
 
 ## Configuración (botón «Configuración ⚙»)
 
+Panel lateral que se desliza desde la izquierda. Los desplegables son selectores de opciones con casilla (patrón de mediaESS) y todo valor numérico es un *slider* con rango metodológicamente acotado, el valor de McNulty señalado en la barra y una explicación de qué decide y por qué importa. Las casillas «Usar en la tarea» y «Diana del índice» se explican con un ejemplo.
+
 Estructura (bloques, repeticiones, práctica, aleatorización con semilla reproducible), temporización (prime, prime neutro, máscara, ISI, intervalo entre ensayos, ventana de respuesta), primes (por categoría, por defecto o subidos; categorías añadibles; diana del índice), dianas (listas de palabras), respuesta (teclas, lado positivo fijo o alternado, botones táctiles, umbral de errores, recorte de TR, solo aciertos, retroalimentación), medida explícita, textos y archivos de ajustes `.json`. Presets: réplica de McNulty (2013), SOA clásico de Fazio et al. (1995) y demostración breve.
 
 ## Datos y exportación
@@ -34,6 +36,7 @@ Los datos permanecen en la pestaña hasta su descarga. `mediapriming-ensayos.csv
 ```
 node --test tests/motor.test.js      # motor: ensayos, puntuación, CSV, fidelidad
 node tests/e2e.mjs [capturas]        # Chrome: escritorio y móvil, sesión completa y exportación (requiere playwright)
+node tests/visual.mjs [capturas]     # capturas de resultados y configuración con una sesión sintética
 ```
 
 Licencia MIT. Tipografías Inter y Bebas Neue bajo OFL (`assets/fonts`).

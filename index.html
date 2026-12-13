@@ -10,8 +10,7 @@
 <meta name="theme-color" content="#F5F0E8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231A1A1A'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%23C8102E'/%3E%3Crect x='19' y='11' width='8' height='10' fill='%23F5F0E8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/css/priming.css">
-<link rel="stylesheet" href="assets/css/panel-configuracion.css">
-<link rel="stylesheet" href="assets/css/config-extra.css">
+<link rel="stylesheet" href="assets/css/config.css">
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -86,13 +85,12 @@
 
     <!-- 03 · RESULTADOS -->
     <section class="vista" id="v-resultados" aria-labelledby="h-resultados" hidden>
-      <p class="eyebrow">03 / Registro y exportación</p>
+      <p class="eyebrow">03 / Registro, lectura y exportación</p>
       <h1 id="h-resultados" tabindex="-1">Resultados</h1>
-      <div id="sinSesiones" class="panel d"><p>Todavía no hay sesiones en esta pestaña. Complete una tarea para ver aquí los índices y exportar los datos.</p><div class="actions"><a class="btn primary" href="#tarea">Preparar una sesión →</a></div></div>
+      <div id="sinSesiones" class="panel d"><p>Todavía no hay sesiones en esta pestaña. Complete una tarea para ver aquí qué significa su resultado y descargar los datos.</p><div class="actions"><a class="btn primary" href="#tarea">Preparar una sesión →</a></div></div>
       <div id="conSesiones" hidden>
         <div class="toolbar">
-          <label for="selSesion" class="lab">Sesión</label>
-          <select id="selSesion"></select>
+          <div><label for="selSesion" class="lab">Sesión</label><select id="selSesion"></select></div>
           <div class="row">
             <button class="btn red" type="button" id="dlEnsayos">Ensayos .csv ↓</button>
             <button class="btn red" type="button" id="dlResumen">Resumen .csv ↓</button>
@@ -100,19 +98,7 @@
             <button class="btn" type="button" id="borra">Borrar datos</button>
           </div>
         </div>
-        <div class="headline" id="titular" role="status"></div>
-        <div class="layout res">
-          <figure class="panel chartcard" id="grafica"><div class="panelhead"><h2>01 / TR medio por prime y valencia</h2><span class="badge" id="badgeN"></span></div><div id="svgBox"></div><figcaption class="hint" id="capGraf"></figcaption></figure>
-          <div class="panel d"><div class="panelhead"><h2>02 / Índices por categoría</h2></div>
-            <div class="tabla-envuelta"><table id="tablaRes"><caption class="sr">Tiempos de reacción medios e índice por categoría de prime</caption><thead><tr><th scope="col">Prime</th><th scope="col" class="num">TR neg.</th><th scope="col" class="num">TR pos.</th><th scope="col" class="num">Índice</th><th scope="col" class="num">n</th></tr></thead><tbody></tbody></table></div>
-            <p class="hint">Tiempos en ms. Índice = TR de las palabras negativas − TR de las positivas; valores mayores indican una evaluación automática más positiva.</p>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panelhead"><h2>03 / Control de calidad</h2></div>
-          <dl class="ficha" id="calidad"></dl>
-          <p class="hint">El índice individual es una medida ruidosa: en el estudio se estandarizó sobre la muestra completa (135 parejas). El resumen .csv añade la puntuación z cuando hay al menos tres sesiones válidas.</p>
-        </div>
+        <div id="resCuerpo"></div>
       </div>
     </section>
   </main>
@@ -134,114 +120,141 @@
   </div>
 </div>
 
-<!-- Configuración: mismo patrón que mediaVOZ -->
-<dialog id="config" class="config-drawer" aria-labelledby="config-titulo">
-<div class="config-head"><h2 id="config-titulo">Configuración</h2><button class="config-close" type="button" autofocus>Cerrar ×</button></div>
-<div class="config-body">
-  <label for="preset">Procedimiento de partida</label>
-  <select id="preset"></select>
-  <p class="small" id="presetNota">Los presets sustituyen los ajustes actuales. Las imágenes propias no se pierden.</p>
-  <div id="estadoCfg" class="avisos" role="status" aria-live="polite"></div>
+<!-- Configuración: panel lateral izquierdo con transición, estética de la web -->
+<dialog id="config" class="cfg" aria-labelledby="config-titulo">
+  <div class="cfg-head">
+    <div><p class="cfg-eyebrow">Laboratorio · ajustes</p><h2 id="config-titulo">Configuración</h2></div>
+    <button class="config-close" type="button" autofocus>Cerrar ×</button>
+  </div>
+  <div class="cfg-estado" id="cfgEstado" role="status" aria-live="polite"></div>
+  <div class="cfg-body">
+    <p class="cfg-intro">Cada ajuste indica <b>qué decide</b>, <b>qué eligió McNulty</b> y <b>por qué importa</b>. Si duda, deje el procedimiento de partida «Réplica de McNulty»: es el que reproduce el estudio.</p>
 
-  <details class="grupo" open><summary>Estructura de ensayos</summary>
-    <div class="fila">
-      <div><label for="c-bo">Bloques de orientación <small>(asteriscos)</small></label><input id="c-bo" type="number" min="0" max="3" step="1" data-k="estructura.bloquesOrientacion" data-t="int"></div>
-      <div><label for="c-bm">Bloques con primes</label><input id="c-bm" type="number" min="1" max="8" step="1" data-k="estructura.bloquesMedida" data-t="int"></div>
-      <div><label for="c-rm">Repeticiones por bloque</label><input id="c-rm" type="number" min="1" max="6" step="1" data-k="estructura.repeticionesMedida" data-t="int"></div>
-    </div>
-    <div class="fila">
-      <div><label for="c-ro">Repeticiones de cada palabra en orientación <small>(0 = nº de categorías)</small></label><input id="c-ro" type="number" min="0" max="12" step="1" data-k="estructura.repeticionesOrientacion" data-t="int"></div>
-      <div><label for="c-pr">Ensayos de práctica</label><input id="c-pr" type="number" min="0" max="48" step="1" data-k="estructura.practica" data-t="int"></div>
-      <div><label for="c-al">Aleatorización</label><select id="c-al" data-k="estructura.aleatorizacion"><option value="completa">Completa dentro de cada bloque</option><option value="pasadas">Por pasadas (cada combinación una vez antes de repetir)</option><option value="fija">Sin aleatorizar (orden fijo)</option></select></div>
-    </div>
-    <label for="c-se">Semilla <small>(vacía = distinta en cada sesión; con valor, el orden es reproducible)</small></label>
-    <input id="c-se" type="text" maxlength="40" spellcheck="false" autocomplete="off" data-k="estructura.semilla">
-    <label class="chk"><input type="checkbox" data-k="estructura.pausaBloques" data-t="bool"><span>Pausa con botón entre bloques</span></label>
-    <p class="small" id="infoEstructura" role="status"></p>
-  </details>
+    <section class="cg0">
+      <label for="preset" class="cl">Procedimiento de partida</label>
+      <select id="preset"></select>
+      <p class="ayuda">Elegir uno sustituye los ajustes actuales (las imágenes que haya subido se conservan). Después puede modificar cualquier valor; el procedimiento pasará a llamarse «Personalizado».</p>
+    </section>
 
-  <details class="grupo" open><summary>Temporización</summary>
-    <div class="fila">
-      <div><label for="c-pm">Duración del prime (ms)</label><input id="c-pm" type="number" min="17" max="5000" step="1" data-k="tiempos.primeMs" data-t="int"></div>
-      <div><label for="c-po">Prime neutro de orientación (ms)</label><input id="c-po" type="number" min="17" max="5000" step="1" data-k="tiempos.primeOrientMs" data-t="int"></div>
-      <div><label for="c-ma">Máscara tras el prime (ms)</label><input id="c-ma" type="number" min="0" max="2000" step="1" data-k="tiempos.mascaraMs" data-t="int"></div>
-    </div>
-    <div class="fila">
-      <div><label for="c-is">Intervalo en blanco (ISI, ms)</label><input id="c-is" type="number" min="0" max="2000" step="1" data-k="tiempos.isiMs" data-t="int"></div>
-      <div><label for="c-it">Intervalo entre ensayos (ms)</label><input id="c-it" type="number" min="0" max="5000" step="1" data-k="tiempos.itiMs" data-t="int"></div>
-      <div><label for="c-ve">Ventana de respuesta (ms; 0 = sin límite)</label><input id="c-ve" type="number" min="0" max="20000" step="1" data-k="tiempos.ventanaMs" data-t="int"></div>
-    </div>
-    <p class="small" id="infoSOA" role="status"></p>
-    <p class="small">La duración se cuantifica en fotogramas de pantalla y se registra la duración real de cada prime.</p>
-  </details>
+    <details class="cg" open><summary><em>01</em>Estructura de ensayos</summary><div class="cg-in">
+      <p class="ayuda">Define cuántos ensayos hay y en qué orden. Más ensayos hacen el índice más fiable, pero cansan: con la réplica (144 ensayos) la sesión dura unos cinco minutos.</p>
+      <div class="sl" data-slider="estructura.bloquesOrientacion"></div>
+      <div class="sl" data-slider="estructura.bloquesMedida"></div>
+      <div class="sl" data-slider="estructura.repeticionesMedida"></div>
+      <div class="sl" data-slider="estructura.repeticionesOrientacion"></div>
+      <div class="sl" data-slider="estructura.practica"></div>
+      <label for="c-al" class="cl">Orden de los ensayos</label>
+      <select id="c-al" data-k="estructura.aleatorizacion">
+        <option value="completa" data-d="Mezcla todos los ensayos del bloque. Es lo que hace McNulty («orden aleatorio») y evita que el orden influya.">Aleatorio dentro de cada bloque</option>
+        <option value="pasadas" data-d="Cada palabra aparece una vez con cada categoría antes de que se repita ninguna: reparte mejor las repeticiones.">Aleatorio por pasadas</option>
+        <option value="fija" data-d="Mismo orden siempre. Solo para demostraciones o pruebas: introduce sesgos de orden.">Orden fijo (sin aleatorizar)</option>
+      </select>
+      <label for="c-se" class="cl">Semilla del azar <small>(opcional)</small></label>
+      <input id="c-se" type="text" maxlength="40" spellcheck="false" autocomplete="off" data-k="estructura.semilla" placeholder="Vacía: distinta en cada sesión">
+      <p class="ayuda">Con una semilla (por ejemplo «grupo-A») todas las personas reciben exactamente el mismo orden; útil para reproducir una sesión. Para una réplica normal déjela vacía.</p>
+      <label class="chk-card"><input type="checkbox" data-k="estructura.pausaBloques" data-t="bool"><span class="cuad"></span><span class="txt"><b>Pausa entre bloques</b><small>Muestra una pantalla con botón antes de cada bloque. Reduce la fatiga y no altera los tiempos de los ensayos. Recomendada.</small></span></label>
+      <p class="calc" id="infoEstructura" role="status"></p>
+    </div></details>
 
-  <details class="grupo" open><summary>Primes (imágenes)</summary>
-    <p class="small">Cada categoría usa las siluetas ilustrativas por defecto o las imágenes que usted suba (varias a la vez; se reparten por igual entre ensayos). Para replicar el estudio, suba fotografías reales en cuatro orientaciones: rostro frontal, de perfil, cuerpo entero de pie y sentado. Las imágenes no salen de este navegador y no se incluyen en el archivo de ajustes.</p>
-    <div id="listaCat"></div>
-    <div class="acciones"><button type="button" class="sec" id="addCat">Añadir categoría</button></div>
-  </details>
+    <details class="cg" open><summary><em>02</em>Temporización</summary><div class="cg-in">
+      <p class="ayuda">La clave del priming es el <b>SOA</b>: el tiempo desde que aparece la imagen hasta que aparece la palabra (duración del prime + máscara + intervalo en blanco). Los SOA breves captan la evaluación <i>automática</i>; los largos dejan tiempo para razonar.</p>
+      <div class="sl" data-slider="tiempos.primeMs"></div>
+      <div class="sl" data-slider="tiempos.primeOrientMs"></div>
+      <div class="sl" data-slider="tiempos.mascaraMs"></div>
+      <div class="sl" data-slider="tiempos.isiMs"></div>
+      <div class="sl" data-slider="tiempos.itiMs"></div>
+      <div class="sl" data-slider="tiempos.ventanaMs"></div>
+      <p class="calc" id="infoSOA" role="status"></p>
+      <p class="ayuda">La pantalla muestra imágenes en fotogramas (≈ 16,7 ms a 60 Hz). La web ajusta cada duración al fotograma más cercano y registra la duración real de cada prime.</p>
+    </div></details>
 
-  <details class="grupo" open><summary>Dianas (palabras)</summary>
-    <label for="c-pp">Palabras positivas <small>(una por línea)</small></label>
-    <textarea id="c-pp" rows="8" spellcheck="false" data-k="palabras.positivas" data-t="lines"></textarea>
-    <label for="c-pn">Palabras negativas <small>(una por línea)</small></label>
-    <textarea id="c-pn" rows="8" spellcheck="false" data-k="palabras.negativas" data-t="lines"></textarea>
-    <p class="small" id="infoPalabras"></p>
-    <div class="acciones"><button type="button" class="sec" id="restPalabras">Restaurar palabras por defecto</button></div>
-  </details>
+    <details class="cg" open><summary><em>03</em>Primes (imágenes)</summary><div class="cg-in">
+      <p class="ayuda">El <b>prime</b> es la imagen que se ve brevemente antes de cada palabra. McNulty usó fotografías de tres tipos de persona, cada una en cuatro posturas (rostro frontal, rostro de perfil, cuerpo entero de pie y sentado).</p>
+      <div class="guia">
+        <div><b>Usar en la tarea</b><span>Si está marcada, esas imágenes se muestran como prime. Si la desmarca, esa categoría desaparece y los bloques tendrán menos ensayos. <i>Ejemplo: sin «Desconocidos» ya no habrá un control con el que comparar a la pareja.</i></span></div>
+        <div><b>Diana del índice</b><span>Es la categoría cuyo resultado se presenta como <u>el</u> resultado principal (en el estudio, la pareja). Solo puede haber una. Las demás son comparación: «Uno mismo» mide autoestima implícita y «Desconocidos» es el control. <i>Si cambia la diana, el índice principal se calculará con otra categoría.</i></span></div>
+      </div>
+      <p class="ayuda">Las siluetas por defecto sirven para probar la web. Para replicar el estudio, suba fotografías reales; se reparten por igual entre los ensayos y no salen de este navegador.</p>
+      <div id="listaCat"></div>
+      <div class="acciones"><button type="button" class="btn-c" id="addCat">+ Añadir categoría</button></div>
+    </div></details>
 
-  <details class="grupo"><summary>Respuesta y puntuación</summary>
-    <div class="fila">
-      <div><label for="c-ti">Tecla izquierda</label><input id="c-ti" type="text" readonly data-k="respuesta.teclaIzq" data-tecla aria-describedby="ayTecla"></div>
-      <div><label for="c-td">Tecla derecha</label><input id="c-td" type="text" readonly data-k="respuesta.teclaDer" data-tecla aria-describedby="ayTecla"></div>
-      <div><label for="c-as">Lado de las palabras positivas</label><select id="c-as" data-k="respuesta.asignacion"><option value="alternar">Alternado al azar por sesión</option><option value="positivo-derecha">Positivas a la derecha</option><option value="positivo-izquierda">Positivas a la izquierda</option></select></div>
-    </div>
-    <p class="small" id="ayTecla">Pulse en una tecla y presione la nueva.</p>
-    <div class="fila">
-      <div><label for="c-bt">Botones en pantalla</label><select id="c-bt" data-k="respuesta.botones"><option value="auto">Automático (pantallas táctiles)</option><option value="siempre">Siempre</option><option value="nunca">Nunca</option></select></div>
-      <div><label for="c-ue">Excluir sesión con errores ≥ (%; 0 = no excluir)</label><input id="c-ue" type="number" min="0" max="100" step="1" data-k="respuesta.umbralErrores" data-t="int"></div>
-    </div>
-    <div class="fila">
-      <div><label for="c-tm">Descartar TR menores de (ms; 0 = no)</label><input id="c-tm" type="number" min="0" max="2000" step="1" data-k="respuesta.tiempoMinMs" data-t="int"></div>
-      <div><label for="c-tx">Descartar TR mayores de (ms; 0 = no)</label><input id="c-tx" type="number" min="0" max="20000" step="1" data-k="respuesta.tiempoMaxMs" data-t="int"></div>
-    </div>
-    <label class="chk"><input type="checkbox" data-k="respuesta.soloAciertos" data-t="bool"><span>Promediar solo los ensayos acertados</span></label>
-    <label class="chk"><input type="checkbox" data-k="respuesta.retroalimentacion" data-t="bool"><span>Mostrar «Error» tras una respuesta incorrecta</span></label>
-  </details>
+    <details class="cg"><summary><em>04</em>Dianas (palabras)</summary><div class="cg-in">
+      <p class="ayuda">Son las palabras que hay que clasificar como positivas o negativas. El artículo no publica la lista: se ofrece una adaptación al español de palabras de significado claro. Use el <b>mismo número</b> de positivas y negativas, y evite palabras ambiguas o con distinta longitud entre valencias.</p>
+      <label for="c-pp" class="cl">Palabras positivas <small>(una por línea)</small></label>
+      <textarea id="c-pp" rows="7" spellcheck="false" data-k="palabras.positivas" data-t="lines"></textarea>
+      <label for="c-pn" class="cl">Palabras negativas <small>(una por línea)</small></label>
+      <textarea id="c-pn" rows="7" spellcheck="false" data-k="palabras.negativas" data-t="lines"></textarea>
+      <p class="calc" id="infoPalabras"></p>
+      <div class="acciones"><button type="button" class="btn-c" id="restPalabras">Restaurar palabras por defecto</button></div>
+    </div></details>
 
-  <details class="grupo"><summary>Medida explícita</summary>
-    <label class="chk"><input type="checkbox" data-k="explicita.activa" data-t="bool"><span>Aplicar un diferencial semántico tras la tarea</span></label>
-    <div class="fila">
-      <div><label for="c-eo">Objeto evaluado</label><input id="c-eo" type="text" maxlength="80" data-k="explicita.objeto"></div>
-      <div><label for="c-ep">Puntos de la escala</label><select id="c-ep" data-k="explicita.puntos" data-t="int"><option value="5">5</option><option value="7">7</option><option value="9">9</option></select></div>
-    </div>
-    <label for="c-pa">Pares de adjetivos <small>(uno por línea, «positivo | negativo»)</small></label>
-    <textarea id="c-pa" rows="8" spellcheck="false" data-k="explicita.pares" data-t="pares"></textarea>
-    <label class="chk"><input type="checkbox" data-k="explicita.aleatorizarPolaridad" data-t="bool"><span>Aleatorizar de qué lado aparece cada polo</span></label>
-  </details>
+    <details class="cg"><summary><em>05</em>Respuesta y puntuación</summary><div class="cg-in">
+      <p class="ayuda">Cómo responde la persona y qué respuestas se cuentan en el índice.</p>
+      <div class="par">
+        <div><label for="c-ti" class="cl">Tecla izquierda</label><input id="c-ti" type="text" readonly data-k="respuesta.teclaIzq" data-tecla aria-describedby="ayTecla"></div>
+        <div><label for="c-td" class="cl">Tecla derecha</label><input id="c-td" type="text" readonly data-k="respuesta.teclaDer" data-tecla aria-describedby="ayTecla"></div>
+      </div>
+      <p class="ayuda" id="ayTecla">Pulse en el recuadro y después la tecla que desee. En el móvil se usan dos botones táctiles.</p>
+      <label for="c-as" class="cl">Lado de las palabras positivas</label>
+      <select id="c-as" data-k="respuesta.asignacion">
+        <option value="alternar" data-d="Se sortea en cada sesión qué lado es «positivo». Recomendado: compensa la ventaja de la mano dominante.">Alternado al azar por sesión</option>
+        <option value="positivo-derecha" data-d="Positivas siempre a la derecha. Más sencillo, pero la mano dominante puede sesgar el índice.">Positivas a la derecha</option>
+        <option value="positivo-izquierda" data-d="Positivas siempre a la izquierda.">Positivas a la izquierda</option>
+      </select>
+      <label for="c-bt" class="cl">Botones en pantalla</label>
+      <select id="c-bt" data-k="respuesta.botones">
+        <option value="auto" data-d="Se muestran en pantallas táctiles y se ocultan en ordenadores con teclado.">Automático</option>
+        <option value="siempre" data-d="Se muestran siempre, también con teclado.">Siempre</option>
+        <option value="nunca" data-d="Solo teclado.">Nunca</option>
+      </select>
+      <div class="sl" data-slider="respuesta.umbralErrores"></div>
+      <div class="sl" data-slider="respuesta.tiempoMinMs"></div>
+      <div class="sl" data-slider="respuesta.tiempoMaxMs"></div>
+      <label class="chk-card"><input type="checkbox" data-k="respuesta.soloAciertos" data-t="bool"><span class="cuad"></span><span class="txt"><b>Promediar solo los aciertos</b><small>Práctica habitual: un error suele reflejar un despiste, no una actitud. Si la desactiva, los errores también entran en las medias.</small></span></label>
+      <label class="chk-card"><input type="checkbox" data-k="respuesta.retroalimentacion" data-t="bool"><span class="cuad"></span><span class="txt"><b>Mostrar «Error» tras una respuesta incorrecta</b><small>Útil en la práctica. Durante la medición puede alterar el ritmo, por eso viene desactivada.</small></span></label>
+    </div></details>
 
-  <details class="grupo"><summary>Textos</summary>
-    <label for="c-co">Consentimiento</label>
-    <textarea id="c-co" rows="4" data-k="estudio.consentimiento"></textarea>
-    <label for="c-in">Instrucciones de la tarea</label>
-    <textarea id="c-in" rows="5" data-k="estudio.instrucciones"></textarea>
-    <label class="chk"><input type="checkbox" data-k="estudio.mostrarResultados" data-t="bool"><span>Mostrar los resultados al participante al terminar</span></label>
-  </details>
+    <details class="cg"><summary><em>06</em>Medida explícita</summary><div class="cg-in">
+      <p class="ayuda">McNulty comparó la actitud <i>automática</i> con la <i>explícita</i> (lo que la persona dice conscientemente) mediante un diferencial semántico de 15 pares de adjetivos, y halló que no se relacionaban (r = 0,00).</p>
+      <label class="chk-card"><input type="checkbox" data-k="explicita.activa" data-t="bool"><span class="cuad"></span><span class="txt"><b>Aplicar la medida explícita tras la tarea</b><small>Añade unos dos minutos. Permite contrastar lo que la persona declara con lo que muestra su tiempo de reacción.</small></span></label>
+      <label for="c-eo" class="cl">Objeto evaluado</label>
+      <input id="c-eo" type="text" maxlength="80" data-k="explicita.objeto">
+      <p class="ayuda">Completa la frase «¿en qué punto situaría…?». Ejemplo: «su matrimonio» o «su pareja».</p>
+      <div class="sl" data-slider="explicita.puntos"></div>
+      <label for="c-pa" class="cl">Pares de adjetivos <small>(uno por línea: positivo | negativo)</small></label>
+      <textarea id="c-pa" rows="8" spellcheck="false" data-k="explicita.pares" data-t="pares"></textarea>
+      <p class="ayuda">El artículo solo cita «bueno–malo» y «satisfecho–insatisfecho»; el resto es una propuesta editable.</p>
+      <label class="chk-card"><input type="checkbox" data-k="explicita.aleatorizarPolaridad" data-t="bool"><span class="cuad"></span><span class="txt"><b>Aleatorizar el lado de cada adjetivo</b><small>Evita que se conteste siempre «en la misma dirección» por inercia; la puntuación se recodifica sola.</small></span></label>
+    </div></details>
 
-  <section id="archivosCfg" aria-labelledby="archivosCfgTitulo">
-    <h3 id="archivosCfgTitulo">Archivos de configuración</h3>
-    <p class="small" id="ayudaArchivosCfg">Guarde sus ajustes en un archivo JSON, sin imágenes ni datos de participantes, o abra uno anterior para sustituir los ajustes actuales.</p>
-    <div class="acciones" aria-describedby="ayudaArchivosCfg">
-      <button class="sec" type="button" id="gcfg">Guardar ajustes (.json)</button>
-      <button class="sec" type="button" id="lcfg">Abrir ajustes (.json)…</button>
-      <input type="file" id="fcfg" accept=".json,application/json" hidden>
-    </div>
-  </section>
-</div>
+    <details class="cg"><summary><em>07</em>Textos y presentación</summary><div class="cg-in">
+      <label for="c-co" class="cl">Consentimiento</label>
+      <textarea id="c-co" rows="4" data-k="estudio.consentimiento"></textarea>
+      <label for="c-in" class="cl">Instrucciones de la tarea</label>
+      <textarea id="c-in" rows="5" data-k="estudio.instrucciones"></textarea>
+      <p class="ayuda">Mantenga la idea central de McNulty: <i>preste atención a las imágenes, pero responda al significado de la palabra</i>.</p>
+      <label class="chk-card"><input type="checkbox" data-k="estudio.mostrarResultados" data-t="bool"><span class="cuad"></span><span class="txt"><b>Mostrar los resultados al terminar</b><small>Actívelo en docencia o demostraciones. En investigación real conviene desactivarlo para no sesgar a quien participe después.</small></span></label>
+    </div></details>
+
+    <section id="archivosCfg" class="cg0" aria-labelledby="archivosCfgTitulo">
+      <h3 id="archivosCfgTitulo" class="cl2">Archivos de configuración</h3>
+      <p class="ayuda" id="ayudaArchivosCfg">Guarde su procedimiento en un archivo JSON (sin imágenes ni datos de participantes) para compartirlo o repetirlo, o abra uno anterior.</p>
+      <div class="acciones" aria-describedby="ayudaArchivosCfg">
+        <button class="btn-c" type="button" id="gcfg">Guardar ajustes (.json)</button>
+        <button class="btn-c" type="button" id="lcfg">Abrir ajustes (.json)…</button>
+        <input type="file" id="fcfg" accept=".json,application/json" hidden>
+      </div>
+    </section>
+  </div>
+  <div class="cfg-pie">
+    <button type="button" class="btn-c" id="restReplica">Restablecer réplica</button>
+    <button type="button" class="btn-c prim" id="aplicar">Aplicar y cerrar</button>
+  </div>
 </dialog>
 
 <script src="assets/js/motor.js"></script>
-<script src="assets/js/panel-configuracion.js"></script>
+<script src="assets/js/selectores.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
