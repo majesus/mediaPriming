@@ -104,6 +104,13 @@ async function ciclo(nombre, opts, movil) {
   assert.equal(await page.locator("#msPersonas .ms-pers").count(), 2, "el modal recupera las personas ya subidas");
   await page.setInputFiles("#msArchivos", [raiz + "assets/primes/yo-sentado.svg", raiz + "assets/primes/desconocidos-pie.svg"]);
   await page.waitForFunction(() => document.querySelectorAll("#msPersonas .ms-grid figure").length === 7);
+  { // ZIP con CRC alterado: la entrada se rechaza y no se añade ninguna imagen
+    const buenos = await readFile("/tmp/prueba-personas.zip"), malos = Buffer.from(buenos);
+    for (let i = 0; i < malos.length - 4; i++) if (malos.readUInt32LE(i) === 0x02014b50) malos.writeUInt32LE(0xDEADBEEF, i + 16);
+    await page.setInputFiles("#msArchivos", { name: "mala.zip", mimeType: "application/zip", buffer: malos });
+    await page.waitForFunction(() => /CRC/.test(document.querySelector("#msAviso").textContent));
+    assert.equal(await page.locator("#msPersonas .ms-grid figure").count(), 7, "un ZIP con CRC incorrecto no añade imágenes");
+  }
   await page.click("#msCancelar"); await page.waitForFunction(() => !document.querySelector("#mSubida").open);
   assert.equal((await page.evaluate(() => __mediaPriming.propias.pareja)).length, 5, "cancelar conserva lo anterior");
   const [dc] = await Promise.all([page.waitForEvent("download"), page.click("#gcfg")]);
@@ -152,6 +159,11 @@ async function ciclo(nombre, opts, movil) {
   const csv = (await readFile(await d1.path(), "utf8")); assert.ok(csv.split("\r\n").length >= 33); assert.match(csv, /TEST-/);
   const [d2] = await Promise.all([page.waitForEvent("download"), page.click("#dlResumen")]);
   assert.match(await readFile(await d2.path(), "utf8"), /indice_principal_ms/);
+  const [d3] = await Promise.all([page.waitForEvent("download"), page.click("#dlPaquete")]);
+  const paq = JSON.parse(await readFile(await d3.path(), "utf8")); assert.equal(paq.esquema, 2); assert.equal(paq.sesiones[0].ensayos.length, 32); assert.equal(paq.sesiones[0].protocolo_sha256.length, 64); assert.ok(paq.sesiones[0].id.startsWith("S-"));
+  // copia local: tras recargar, la sesión se recupera desde IndexedDB
+  await page.waitForTimeout(300); await page.reload(); await page.waitForFunction(() => window.__mediaPriming && __mediaPriming.sesiones.length === 1);
+  assert.equal(await page.evaluate(() => __mediaPriming.sesiones[0].recuperada), true);
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 

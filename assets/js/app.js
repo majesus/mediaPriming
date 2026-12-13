@@ -11,6 +11,18 @@
   let cfg = M.crearConfig();
   let consentVisto = null;
   const propias = {};            // { catId: [{id, nombre, url}] } — solo en memoria
+  /* Copia local en IndexedDB: se escribe tras cada ensayo (en la fijación del siguiente, fuera de la ventana de medida). No equivale a un envío a un receptor: solo protege frente a recargas o cierres. */
+  const Almacen = (() => {
+    const abre = () => new Promise((ok, mal) => { if (!globalThis.indexedDB) return mal(new Error("sin IndexedDB")); const r = indexedDB.open("mediaPriming", 1); r.onupgradeneeded = () => r.result.createObjectStore("sesiones", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+    const tx = async (modo, f) => { const db = await abre(); return new Promise((ok, mal) => { const t = db.transaction("sesiones", modo), r = f(t.objectStore("sesiones")); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); mal(t.error); }; }); };
+    const plano = s => structuredClone({ ...s, trials: s.trials.map(t => ({ ...t, img: t.img ? { id: t.img.id, persona: t.img.persona, postura: t.img.postura, nombre: "" } : t.img })) });
+    return {
+      guarda: s => { try { return tx("readwrite", st => st.put(plano(s))).then(() => { estadoLocal.ok = true; }, () => { estadoLocal.ok = false; }); } catch { estadoLocal.ok = false; return Promise.resolve(); } },
+      lista: () => tx("readonly", st => st.getAll()).catch(() => []),
+      vacia: () => tx("readwrite", st => st.clear()).catch(() => {}),
+    };
+  })();
+  const estadoLocal = { ok: null };
   const sesiones = [];           // sesiones de esta pestaña
   let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60, refrescoFiable = true;
 
@@ -503,12 +515,14 @@
       avisoCfg(`No se pudo iniciar la sesión: ${e && e.message ? e.message : "error inesperado"}.`, true);
     }
   }
+  function congela(o) { if (o && typeof o === "object" && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(congela); } return o; }
   async function sha256(t) { if (!(globalThis.crypto && crypto.subtle)) return ""; const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
   const versionApp = () => { const m = ((document.querySelector("script[src*='app.js']") || {}).src || "").match(/[?&]v=([\w.-]+)/); return m ? m[1] : "dev"; };
   async function ejecutaSesion_() {
     const v = M.valida(cfg, propias); if (v.errores.length || ejecutando || !$("#consent").checked) return;
     ejecutando = true; document.body.classList.add("en-tarea"); $("#btnIniciar").disabled = true;
-    const cfgSnap = M.clone(cfg);
+    const cfgSnap = congela(M.clone(cfg)), cfgVivo = cfg;
+    cfg = cfgSnap; // durante la sesión todo el motor lee el protocolo congelado; cualquier cambio de ajustes queda ignorado (MP2-09)
     const semilla = cfgSnap.estructura.semilla.trim() || String(Math.floor(Math.random() * 2 ** 31));
     const rng = M.mulberry32(M.hashSemilla(semilla));
     const imagenes = Object.fromEntries(M.activas(cfgSnap).map(c => [c.id, urlsDe(c)]));
@@ -590,7 +604,7 @@
             $("#resp").hidden = !botonesVisibles(); esc_.classList.toggle("sin-cursor", !botonesVisibles());
           }
           Object.assign(reg, { bloque: bi + 1, global: ++global });
-          s.trials.push(reg); hechos++;
+          s.trials.push(reg); hechos++; Almacen.guarda(s);
           $("#escProg").textContent = `${hechos} / ${total}`; $("#escBarra").style.width = `${(100 * hechos) / total}%`;
         }
       }
@@ -604,9 +618,10 @@
       }
     }
     finally {
+      cfg = cfgVivo;
       document.removeEventListener("visibilitychange", vis); removeEventListener("blur", blurF); document.removeEventListener("keydown", kEsc);
       s.fin = new Date().toISOString(); s.vias = [...new Set(s.trials.map(t => t.via).filter(Boolean))];
-      if (s.trials.length) { sesiones.push(s); sinGuardar = true; }
+      if (s.trials.length) { sesiones.push(s); sinGuardar = true; Almacen.guarda(s); }
       esc_.hidden = true; document.body.classList.remove("en-tarea"); lienzo.replaceChildren();
       ejecutando = false; actualizaBoton();
       $("#pId").value = "P-" + idAleatorio(6); $("#consent").checked = false; actualizaBoton();
@@ -833,6 +848,7 @@
   }
 
   $("#dlEnsayos").addEventListener("click", () => { descarga("mediapriming-ensayos.csv", M.csvEnsayos(sesiones), "text/csv;charset=utf-8"); sinGuardar = false; });
+  $("#dlPaquete").addEventListener("click", () => { descarga("mediapriming-paquete.json", M.paqueteJson(sesiones, { version_app: versionApp() }), "application/json"); sinGuardar = false; });
   $("#dlInterrup").addEventListener("click", () => descarga("mediapriming-interrupciones.csv", M.csvInterrupciones(sesiones), "text/csv;charset=utf-8"));
   $("#dlResumen").addEventListener("click", () => { descarga("mediapriming-resumen.csv", M.csvResumen(sesiones), "text/csv;charset=utf-8"); });
   $("#dlFicha").addEventListener("click", () => {
@@ -842,12 +858,19 @@
   });
   $("#borra").addEventListener("click", () => {
     if (!confirm("¿Borrar todas las sesiones de esta pestaña? Descargue antes los datos si los necesita.")) return;
-    sesiones.length = 0; sinGuardar = false; pintaResultados();
+    sesiones.length = 0; sinGuardar = false; Almacen.vacia(); pintaResultados();
   });
   window.addEventListener("beforeunload", e => { if (sinGuardar) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ================= Arranque ================= */
   construyeSliders(); poblarFormulario(); refresca(); ir();
+  Almacen.lista().then(rec => {
+    const nuevas = rec.filter(r => r && r.id && r.trials && !sesiones.some(x => x.id === r.id));
+    if (!nuevas.length) return;
+    nuevas.forEach(r => { r.recuperada = true; r.completa = !!r.completa; sesiones.push(r); });
+    sinGuardar = true; pintaResultados();
+    avisoCfg(`Se recuperaron ${nuevas.length} sesión(es) de una ejecución anterior desde la copia local de este navegador (las interrumpidas figuran como incompletas). Descargue el paquete .json o los CSV y use «Borrar datos» cuando los haya conciliado.`);
+  });
   mideRefresco().then(m => { refrescoMs = m; refresca(); });
   // Gancho de pruebas automáticas (solo lectura/escritura de configuración)
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) globalThis.__mediaPriming = { get cfg() { return cfg; }, sesiones, propias };
