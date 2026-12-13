@@ -364,7 +364,7 @@
       [refrescoFiable === true, refrescoFiable === true ? "Pantalla: refresco medido y estable en la última calibración." : refrescoFiable === false ? "Pantalla: refresco inestable o no medible; la sesión no será elegible." : "Pantalla: refresco aún sin medir (se mide al comenzar; hasta entonces no consta como verificado)."],
       [estadoLocal.ok !== false && !!globalThis.indexedDB, globalThis.indexedDB ? "Copia local: se guarda tras cada ensayo en este navegador (no sustituye a descargar los datos)." : "Copia local: no disponible en este navegador; descargue los datos al terminar."],
     ];
-    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : /^Estímulos/.test(t) ? "ℹ" : "!"} ${t}`).join("<br>");
+    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar (○ pendiente, ✗ error)." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : /^Estímulos|^Copia local/.test(t) ? "ℹ" : /^Protocolo|inestable/.test(t) ? "✗" : "○"} ${t}`).join("<br>");
   }
   $("#consent").addEventListener("change", () => { consentMomento = $("#consent").checked ? new Date().toISOString() : null; actualizaBoton(); });
   $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
