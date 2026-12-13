@@ -1,0 +1,4 @@
+# Fotografías y datos personales: nunca versionar (MP2-01)
+assets/primes/propias/
+*.zip
+_modal.mjs

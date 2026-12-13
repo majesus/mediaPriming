@@ -9,7 +9,7 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 | La categoría 3 (desconocidos) es una **categoría de control** y debe coincidir en sexo con la pareja. | El texto de ayuda de la categoría y el modal de subida lo indican; el sexo de las personas de la categoría 3 es el de la categoría 1, no el del participante. |
 | La categoría 2 («uno mismo») es **opcional** y está inactiva por defecto. | El preset por defecto usa pareja (principal) y desconocidos; «uno mismo» se activa a voluntad. |
 | Imágenes por defecto: lote A (Mujer A = pareja, Hombre A = uno mismo, Mujer B = desconocidos). | `imagenesPorDefecto` en `assets/js/motor.js`. |
-| Las fotografías personales del investigador se conservan en `assets/primes/propias/`. | Se excluyen del despliegue de GitHub Pages (`pages.yml`) y del selector fuera de `localhost`. |
+| Las fotografías personales del investigador no se versionan ni se publican. | **Corrección 13/12/2026:** el repositorio es **público**, no privado como constaba, y las fotos estuvieron versionadas en `assets/primes/propias/` desde el PR 11. Se retiran de `main` (PR 26), `.gitignore` las excluye y `scripts/comprueba-sin-fotos.sh` hace fallar CI y despliegue si reaparecen. Se cargan localmente con el modal de subida (Manolo.zip, Cristina.zip). La purga del historial depende de la decisión del investigador. |
 | Cada lote de cuatro imágenes corresponde a **una misma persona** en cuatro posturas (rostro frontal, perfil, cuerpo de pie, sentado). | El ciclador recorre personas y después posturas; el modal de subida detecta la postura por el nombre del archivo. |
 | En las tres categorías hay que marcar «usar en la tarea». | Instrucción explícita y precisa en el modal de subida. |
 | Las instrucciones de la interfaz deben ser precisas para que los experimentos se diseñen correctamente. | Guía por categoría (`ROL`, `guiaHtml` en `assets/js/subida.js`) y tarjeta «Categorías de control» en `index.html`. |
@@ -65,4 +65,4 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 
 ## 6. Pruebas y despliegue
 
-`node --test tests/motor.test.js` (unitarias), `node tests/e2e.mjs` (Chrome, escritorio y móvil) y el flujo `.github/workflows/ci.yml` en cada PR. Despliegue en https://majesus.github.io/mediaPriming (repositorio privado; se excluye `assets/primes/propias/`).
+`node --test tests/motor.test.js` (unitarias), `node tests/e2e.mjs` (Chrome, escritorio y móvil) y el flujo `.github/workflows/ci.yml` en cada PR. Despliegue en https://majesus.github.io/mediaPriming (repositorio **público**); el despliegue solo se ejecuta si pasan la comprobación de fotos, las pruebas unitarias y la E2E.
