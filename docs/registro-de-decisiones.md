@@ -61,6 +61,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 21 | Cita y estado de licencia de las normas visibles en la interfaz (panel «Fidelidad», sección «Fuente de las palabras por defecto y licencia»). |
 | 22 | La cita se muestra además en el pie de todas las pestañas. Por decisión del investigador no se repite en 02 Tarea (ya consta en 01 Estudio). |
 | 23 | Guía del modal de subida por estudio (McNulty et al., 2013 frente a tres categorías) y según quién sea el participante. |
+| 24 | El modal explica cómo se reparten las imágenes entre bloques (orientación sin fotografías; las mismas imágenes en todos los bloques de medida; 16 ensayos por categoría y bloque). |
 
 ## 6. Pruebas y despliegue
 
