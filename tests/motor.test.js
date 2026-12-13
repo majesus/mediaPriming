@@ -150,7 +150,7 @@ test("índice: +100 ms con signo correcto y sin IC con varianza nula", () => {
   assert.equal(cte.indice, 100); assert.ok(Number.isNaN(cte.ic95));
 });
 
-function sesionFicticia(id, completa, delta, n = 8) {
+function sesionFicticia(id, completa, delta, n = 16) {
   const cfg = M.crearConfig();
   const mk = (cat, d) => [...Array(n)].flatMap((_, i) => [ens("neg", 650 + d + (i % 3), { tipo: "medida", cat }), ens("pos", 650 + (i % 3), { tipo: "medida", cat })]);
   const trials = [...mk("pareja", delta), ...mk("desconocidos", 20)];
@@ -357,4 +357,40 @@ test("escala explícita: 15 pares y polaridad original de la misma longitud", ()
   assert.equal(c.explicita.pares.length, 15);
   assert.equal(M.POLARIDAD_ORIGINAL.length, 15);
   assert.equal(c.explicita.polaridadOriginal, true);
+});
+
+test("MP4-27 (T09): los ensayos previstos salen del protocolo, no de lo observado; 8 de 16 con la marca completa no es elegible", () => {
+  const r = M.resume(sesionFicticia("p8", true, 100, 8));
+  assert.equal(r.elegible, false);
+  assert.equal(r.principal.esperadosNeg, 16);
+  assert.match(r.motivoNoElegible, /cobertura|recuento/);
+  const dup = sesionFicticia("dup", true, 100); dup.trials.forEach((t, i) => (t.global = i + 1)); dup.trials[3].global = 1;
+  assert.match(M.resume(dup).motivoNoElegible, /duplicados/);
+});
+
+test("MP4-28 (T10): una sesión inelegible conserva el índice descriptivo, pero el estimando analítico, el contraste y la inclusión quedan vacíos", () => {
+  const s = sesionFicticia("inel", true, 100); s.interrupciones = [{ fase: "prime" }];
+  assert.equal(M.resume(s).elegible, false);
+  const f = M.csvResumen([s]).trim().split("\r\n"), cab = f[0].split(","), v = f[1].split(",");
+  assert.ok(Number.isFinite(+v[cab.indexOf("indice_principal_ms")]));
+  assert.equal(v[cab.indexOf("indice_principal_analitico_ms")], "");
+  assert.equal(v[cab.indexOf("contraste_principal_menos_desconocidos_ms")], "");
+  const e = M.csvEnsayos([s]).trim().split("\r\n"), ce = e[0].split(","), fe = e.slice(1).map(l => l.split(","));
+  assert.ok(fe.every(c => c[ce.indexOf("incluido_en_indice")] === "0"));
+  assert.ok(fe.every(c => c[ce.indexOf("valido_rt")] === "1"));
+  assert.ok(JSON.parse(M.paqueteJson([s])).sesiones[0].ensayos.every(t => t.incluido_en_estimando === false));
+  const ok = sesionFicticia("ok", true, 100);
+  assert.equal(M.csvEnsayos([ok]).trim().split("\r\n").slice(1).every(l => l.split(",")[ce.indexOf("incluido_en_indice")] === "1"), true);
+});
+
+test("MP4-35 (T22): la medida explícita exige un ítem por par, sin repetidos y con valores enteros dentro de la escala", () => {
+  const todos = (v, inv = false) => Array.from({ length: 15 }, (_, i) => ({ item: `p${i}|n${i}`, valor: v, invertido: inv }));
+  assert.equal(M.puntuaExplicita({ respuestas: todos(7) }, 7, 15), 7);
+  assert.equal(M.puntuaExplicita({ respuestas: todos(1) }, 7, 15), 1);
+  assert.equal(M.puntuaExplicita({ respuestas: todos(7, true) }, 7, 15), 1);
+  assert.ok(Number.isNaN(M.puntuaExplicita({ respuestas: todos(7).slice(0, 14) }, 7, 15)));
+  assert.ok(Number.isNaN(M.puntuaExplicita({ respuestas: todos(8) }, 7, 15)));
+  assert.ok(Number.isNaN(M.puntuaExplicita({ respuestas: todos(3.5) }, 7, 15)));
+  const dupl = todos(4); dupl[1].item = dupl[0].item;
+  assert.ok(Number.isNaN(M.puntuaExplicita({ respuestas: dupl }, 7, 15)));
 });
