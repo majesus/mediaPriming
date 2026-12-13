@@ -107,6 +107,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 .pie-enlace:hover{color:var(--accent);border-color:var(--accent)}
 .pie-nota{grid-column:1/-1;margin:6px 0 0;padding-top:10px;border-top:1px solid var(--border);font:400 11.5px/1.65 Inter,sans-serif;color:var(--slate);max-width:92ch}
 .pie-nota a{color:inherit}
+.pie-autoria{grid-column:1/-1;margin:0;font:600 10px/1.6 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
 @media (max-width:700px){.pie{grid-template-columns:1fr}.pie-enlaces{justify-content:flex-start}}
 /* escenario */
 body.en-tarea{overflow:hidden}

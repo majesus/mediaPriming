@@ -191,6 +191,7 @@ async function ciclo(nombre, opts, movil) {
 async function alcance() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
   await page.goto(url);
+  assert.match(await page.locator(".pie-autoria").textContent(), /Manuel Jesús Sánchez Franco.*inteligencia artificial.*programación y texto.*corrección de texto.*edición de texto/);
   await page.click("#btnAlcance");
   assert.equal(await page.locator("#mAlcance").evaluate(d => d.open), true);
   assert.match(await page.locator("#mAlcance").textContent(), /Aún no implementado/);
