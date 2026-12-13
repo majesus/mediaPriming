@@ -75,6 +75,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 35 | Origen de la escala explícita verificado con los textos completos: Karney y Bradbury (1997) usan 15 pares en 7 puntos (rango 15–105; «una versión» del SMD de Osgood et al.); Funk y Rogge (2007) les atribuyen su desarrollo y la administraron con 6 puntos (adaptación propia). Los 7 puntos de McNulty coinciden con el original. Sustituye la fila 34 en lo relativo a la atribución. |
 | 36 | Traducción: «sólido» → «robusto» (par 8); par 11 sin cambio, pendiente de decisión; resto conservado. Polaridad original de los 15 pares conservada por defecto (opción editable). Traducción provisional sin validar. |
 | 37 | Par 11 definitivo provisional: «placentero / desdichado». Cada respuesta explícita registra la condición de polaridad (original, aleatoria o fija). Pendiente: retrotraducción independiente y entrevistas cognitivas. |
+| 38 | Nuevos documentos: `docs/tareas-pendientes.md` (seguimiento con códigos T, E, D, C, R) y `docs/protocolo-de-actuacion.md` (guía de uso en la aplicación y protocolo general). Se detectan 18 ramas remotas fusionadas y 18 referencias de PR con fotografías en el historial: la purga de `main` no las alcanzó. |
 
 ## 6. Pruebas y despliegue
 
