@@ -75,7 +75,7 @@
       host.innerHTML = `<div class="sl-top"><label for="${id}">${esc(sp.t)}</label><output id="${id}-o" for="${id}"></output></div>
         <div class="sl-track"><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" data-k="${k}" data-t="int" aria-describedby="${id}-w"><i class="sl-ref" style="--r:${r}" aria-hidden="true"></i></div>
         <div class="sl-esc" aria-hidden="true"><span>${esc(fmtSlider(k, mn))}</span><span>${esc(fmtSlider(k, mx))}</span></div>
-        <div class="sl-estudio"><span class="tag${sp.ref.libre ? " libre" : ""}">${sp.ref.libre ? "No especificado" : "McNulty"}</span><span>${esc(sp.ref.txt)}</span><button type="button" class="usar" data-usar="${k}">${sp.ref.libre ? "Usar sugerido" : "Usar este valor"}</button></div>
+        <div class="sl-estudio"><span class="tag${sp.ref.libre ? " libre" : ""}">${sp.ref.libre ? "No especificado" : "McNulty"}</span><span>${esc(sp.ref.txt)}</span></div>
         <p class="sl-why" id="${id}-w">${esc(sp.why)}</p>`;
     });
   }
@@ -83,8 +83,8 @@
     const k = el.dataset.k, [mn, mx] = R[k], v = +el.value, r = (v - mn) / (mx - mn);
     el.style.setProperty("--p", `calc(12px + (100% - 24px) * ${r})`);
     const txt = fmtSlider(k, v);
+    const rf = el.closest(".sl").querySelector(".sl-ref"); if (rf) rf.hidden = v === SLIDERS[k].ref.v;
     $("#" + el.id + "-o").textContent = txt; el.setAttribute("aria-valuetext", txt);
-    const b = el.closest(".sl").querySelector(".usar"); if (b) b.disabled = v === SLIDERS[k].ref.v;
   }
 
   function leeCampo(el) {
@@ -139,11 +139,6 @@
     if (el.type === "range") sincSlider(el);
     marcaPersonalizado(); refresca();
   });
-  document.addEventListener("click", e => {
-    const b = e.target.closest("[data-usar]"); if (!b) return;
-    const k = b.dataset.usar, el = $(`input[data-k="${k}"]`);
-    set(cfg, k, SLIDERS[k].ref.v); el.value = SLIDERS[k].ref.v; sincSlider(el); marcaPersonalizado(); refresca();
-  });
 
   // Captura de teclas de respuesta
   $$("[data-tecla]").forEach(el => {
@@ -164,16 +159,16 @@
   /* ---------- Categorías de prime ---------- */
   function urlsDe(c) { return c.origen === "propio" ? propias[c.id] || [] : M.imagenesPorDefecto(c.id); }
   const tieneDefecto = id => ["pareja", "yo", "desconocidos"].includes(id);
-  function aseguraDiana() {
+  function aseguraPrincipal() {
     const act = cfg.categorias.filter(c => c.activa);
-    if (!act.length) { cfg.categorias.forEach(c => (c.diana = false)); return; }
-    const n = act.filter(c => c.diana).length;
-    if (n !== 1) { const d = act.find(c => c.diana) || act[0]; cfg.categorias.forEach(c => (c.diana = c === d)); }
+    if (!act.length) { cfg.categorias.forEach(c => (c.principal = false)); return; }
+    const n = act.filter(c => c.principal).length;
+    if (n !== 1) { const d = act.find(c => c.principal) || act[0]; cfg.categorias.forEach(c => (c.principal = c === d)); }
   }
 
   function pintaCategorias() {
     const caja = $("#listaCat"); caja.replaceChildren();
-    aseguraDiana();
+    aseguraPrincipal();
     cfg.categorias.forEach((c, i) => {
       const d = document.createElement("div"); d.className = "cat"; d.dataset.i = i;
       const ims = urlsDe(c);
@@ -186,15 +181,20 @@
         ${c.origen === "propio" ? `<div class="subir"><input id="cf${i}" type="file" accept="image/*" multiple data-cat="archivos"><label class="btn-c" for="cf${i}">Subir imágenes…</label><span class="cuenta">PNG, JPG, WebP o SVG · hasta 8 MB cada una</span></div>` : ""}
         <div class="miniaturas">${ims.map(m => `<img src="${esc(m.url)}" alt="${esc(m.nombre)}" title="${esc(m.nombre)}">`).join("")}</div>
         <p class="ayuda">${ims.length} imagen(es)${c.origen === "propio" && !ims.length ? " · suba al menos una para poder usar esta categoría" : ""}.</p>
-        <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime en cada bloque." : "No aparecerá en la tarea: los bloques tendrán menos ensayos."}</small></span></label>
-        <label class="chk-card"><input type="checkbox" data-cat="diana"${c.diana ? " checked" : ""}${c.activa ? "" : " disabled"}><span class="cuad"></span><span class="txt"><b>Diana del índice</b><small>${c.diana ? "Su resultado es el índice principal del estudio." : c.activa ? "Sirve de comparación; no es el índice principal. Marque esta casilla para cambiar la diana a esta categoría." : "Para ser diana, la categoría debe estar en uso."}</small></span></label>
+        <label class="chk-card"><input type="checkbox" data-cat="activa"${c.activa ? " checked" : ""}><span class="cuad"></span><span class="txt"><b>Usar en la tarea</b><small>${c.activa ? "Se mostrará como prime y se calculará su índice." : "No se mostrará ni se calculará su índice. Los bloques tendrán menos ensayos."}</small></span></label>
         ${tieneDefecto(c.id) ? "" : `<div class="acciones quitar"><button type="button" class="btn-c" data-cat="quitar">Quitar categoría</button></div>`}`;
       caja.append(d);
     });
+    const sp = $("#c-principal"), act = cfg.categorias.filter(c => c.activa);
+    sp.replaceChildren(...act.map(c => { const o = new Option(c.nombre, c.id); o.selected = !!c.principal; return o; }));
+    sp.disabled = act.length < 2;
     $("#addCat").disabled = cfg.categorias.length >= 6;
     window.Selectores && window.Selectores.refresca();
   }
 
+  $("#c-principal").addEventListener("change", e => {
+    cfg.categorias.forEach(c => (c.principal = c.id === e.target.value)); marcaPersonalizado(); refresca();
+  });
   $("#listaCat").addEventListener("input", e => {
     const el = e.target.closest("[data-cat=nombre]"); if (!el) return;
     cfg.categorias[+el.closest(".cat").dataset.i].nombre = el.value.slice(0, 60); marcaPersonalizado(); refresca();
@@ -203,8 +203,7 @@
     const el = e.target.closest("[data-cat]"); if (!el) return;
     const i = +el.closest(".cat").dataset.i, c = cfg.categorias[i], k = el.dataset.cat;
     if (k === "origen") { c.origen = el.value; pintaCategorias(); }
-    else if (k === "activa") { c.activa = el.checked; if (!c.activa) c.diana = false; pintaCategorias(); }
-    else if (k === "diana") { cfg.categorias.forEach((x, j) => (x.diana = j === i && el.checked)); pintaCategorias(); }
+    else if (k === "activa") { c.activa = el.checked; if (!c.activa) c.principal = false; pintaCategorias(); }
     else if (k === "archivos") {
       const ok = [...el.files].filter(f => /^image\//.test(f.type) && f.size <= 8 * 1024 * 1024);
       (propias[c.id] || []).forEach(m => URL.revokeObjectURL(m.url));
@@ -223,7 +222,7 @@
   });
   $("#addCat").addEventListener("click", () => {
     let n = cfg.categorias.length + 1; while (cfg.categorias.some(c => c.id === `cat${n}`)) n++;
-    cfg.categorias.push({ id: `cat${n}`, nombre: `Categoría ${n}`, diana: false, activa: true, origen: "propio" });
+    cfg.categorias.push({ id: `cat${n}`, nombre: `Categoría ${n}`, principal: false, activa: true, origen: "propio" });
     pintaCategorias(); marcaPersonalizado(); refresca();
     const f = $$("#listaCat .cat").pop(); f && $("input", f).focus();
   });
@@ -273,7 +272,7 @@
     pintaLinea();
     $("#badgeSOA").textContent = `SOA ${soa} ms`;
     $("#txtPrime").textContent = cfg.estructura.bloquesOrientacion
-      ? `Durante ${cfg.tiempos.primeMs} ms se muestra una fotografía (pareja, uno mismo o desconocidos) o, en el bloque de orientación, una fila de asteriscos (${cfg.tiempos.primeOrientMs} ms).`
+      ? `Durante ${cfg.tiempos.primeMs} ms se muestra una fotografía (de la pareja o de otras personas) o, en el bloque de orientación, una fila de asteriscos (${cfg.tiempos.primeOrientMs} ms).`
       : `Durante ${cfg.tiempos.primeMs} ms se muestra una fotografía.`;
     $("#txtResp").textContent = `Clasificar la palabra como positiva o negativa lo más rápido posible${cfg.tiempos.ventanaMs ? ` (máximo ${cfg.tiempos.ventanaMs} ms)` : ""}.`;
     $("#cifras").innerHTML = [
@@ -638,7 +637,7 @@
     for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${x(v)}" x2="${x(v)}" y1="26" y2="${H - 34}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${x(v)}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#3F4A5A">${v}</text>`;
     f.forEach((c, i) => {
       const y = 36 + i * rh + rh / 2, par = (a, b, col, se) => `<line x1="${x(a - se)}" x2="${x(a + se)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity=".55"/><line x1="${x(a - se)}" x2="${x(a - se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/><line x1="${x(a + se)}" x2="${x(a + se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/>`;
-      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.diana ? " ★" : "");
+      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.principal ? " ★" : "");
       g += `<text x="0" y="${y + 4}" font-size="12.5" font-weight="700">${esc(nom)}</text>
         <line x1="${x(c.trNeg)}" x2="${x(c.trPos)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="5" stroke-opacity=".18"/>
         ${par(c.trNeg, 0, "#1A1A1A", c.seNeg || 0)}${par(c.trPos, 0, "#C8102E", c.sePos || 0)}
@@ -659,8 +658,8 @@
     const paso = lim > 160 ? 100 : lim > 80 ? 50 : 20;
     for (let v = -Math.floor(lim / paso) * paso; v <= lim; v += paso) if (v) g += `<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="${H - 38}" stroke="#1A1A1A" stroke-opacity=".1"/><text x="${x(v)}" y="${H - 22}" text-anchor="middle" font-size="11" fill="#3F4A5A">${signo(v)}</text>`;
     f.forEach((c, i) => {
-      const y = 20 + i * rh + rh / 2, col = c.diana ? "#C8102E" : c.nombre.startsWith("Asteriscos") ? "#8c877c" : "#3F4A5A";
-      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.diana ? " ★" : "");
+      const y = 20 + i * rh + rh / 2, col = c.principal ? "#C8102E" : c.nombre.startsWith("Asteriscos") ? "#8c877c" : "#3F4A5A";
+      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.principal ? " ★" : "");
       const x0 = x(0), x1 = x(c.indice);
       g += `<text x="0" y="${y + 4}" font-size="12.5" font-weight="700">${esc(nom)}</text><rect x="${Math.min(x0, x1)}" y="${y - 10}" width="${Math.abs(x1 - x0)}" height="20" fill="${col}"/>
         ${Number.isFinite(c.ic95) ? `<line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice - c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice + c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/>` : ""}
@@ -693,15 +692,15 @@
   function pintaSesion() {
     const s = sesiones.find(x => x.id === $("#selSesion").value); if (!s) return;
     const total = $("#resCuerpo").clientWidth || 640, cwFull = Math.max(320, total - 34), cw = Math.max(320, Math.min(640, total < 860 ? total - 34 : (total - 14) * 0.55 - 34));
-    const r = M.resume(s), d = r.diana, c = s.cfg, sig = significancia(d), umbral = c.respuesta.umbralErrores;
-    const cats = Object.values(r.porCategoria), nomD = d ? d.nombre : "la categoría diana";
+    const r = M.resume(s), d = r.principal, c = s.cfg, sig = significancia(d), umbral = c.respuesta.umbralErrores;
+    const cats = Object.values(r.porCategoria), nomD = d ? d.nombre : "la categoría principal";
     const nombreMin = nomD.charAt(0).toLowerCase() + nomD.slice(1);
     const filas = [...cats, { nombre: "Asteriscos (orientación)", ...r.orientacion }];
     const minN = Math.min(...cats.flatMap(x => [x.nNeg, x.nPos]));
     const sinTexto = { pos: `Tras ver «${esc(nombreMin)}», respondió <b>más despacio a las palabras negativas</b> (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). Es lo que ocurre cuando la imagen activa de forma automática una evaluación positiva: facilita las palabras positivas y estorba a las negativas.`,
       neg: `Tras ver «${esc(nombreMin)}», respondió <b>más deprisa a las palabras negativas</b> (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). Es lo que ocurre cuando la imagen activa de forma automática una evaluación negativa: facilita las palabras negativas y estorba a las positivas.`,
       nulo: `Tras ver «${esc(nombreMin)}», respondió casi igual de rápido a las palabras negativas (${fmt(d?.trNeg)} ms) que a las positivas (${fmt(d?.trPos)} ms). En esta sesión la imagen no facilitó ni estorbó ningún tipo de palabra de forma distinguible. No equivale a «indiferencia»: con pocos ensayos un resultado individual es muy ruidoso.`,
-      nd: "No hay suficientes ensayos válidos para calcular el índice de la categoría diana." }[sig];
+      nd: "No hay suficientes ensayos válidos para calcular el índice de la categoría principal." }[sig];
     const lo = d ? d.indice - d.ic95 : NaN, hi = d ? d.indice + d.ic95 : NaN;
     const dentro = r.temporizacion.dentroDeUnFotograma;
     const checks = [
@@ -728,7 +727,7 @@
     </div>
     ${r.excluido ? `<div class="aviso-res"><b>Sesión que se excluiría del análisis.</b> Hubo un ${fmt(r.tasaErrores, 1)} % de errores (umbral ${umbral} %). Revise la calidad de los datos antes de interpretar el índice.</div>` : ""}
     <div class="panel"><div class="panelhead"><h2>01 / En palabras sencillas</h2></div><p class="lectura">${sinTexto}</p>
-      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la imagen diana (solo ensayos acertados). Un número mayor significa una evaluación automática más positiva.</p></div>
+      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (solo ensayos acertados). Un número mayor significa una evaluación automática más positiva.</p></div>
 
     <div class="tarjetas">
       <article class="tarjeta"><span class="n">01</span><h3>Qué se ha medido</h3><p>Cada imagen se muestra solo ${c.tiempos.primeMs} ms: lo justo para activar, sin que usted lo decida, la evaluación que guarda de esa persona. Si es positiva, ayuda a clasificar palabras positivas y entorpece las negativas; si es negativa, ocurre lo contrario.</p></article>
@@ -737,15 +736,15 @@
     </div>
 
     <div class="layout res">
-      <figure class="panel chartcard"><div class="panelhead"><h2>02 / Tiempo de reacción por imagen y palabra</h2><span class="badge">${r.nEnsayos} ensayos</span></div>${graficaTR(filas, cw)}<figcaption class="hint">Cada fila compara cuánto tardó en responder a palabras negativas y positivas tras ese tipo de imagen. Cuanto más separados están los puntos, mayor es el efecto. ★ = diana del índice.</figcaption></figure>
+      <figure class="panel chartcard"><div class="panelhead"><h2>02 / Tiempo de reacción por imagen y palabra</h2><span class="badge">${r.nEnsayos} ensayos</span></div>${graficaTR(filas, cw)}<figcaption class="hint">Cada fila compara cuánto tardó en responder a palabras negativas y positivas tras ese tipo de imagen. Cuanto más separados están los puntos, mayor es el efecto. ★ = principal del índice.</figcaption></figure>
       <figure class="panel chartcard"><div class="panelhead"><h2>03 / Índice por categoría</h2><span class="badge">IC 95 %</span></div>${graficaIndices(filas, cw)}<figcaption class="hint">Barra = índice (negativas − positivas); la línea negra es su intervalo de confianza al 95 %. Si cruza el 0, el efecto no se distingue de cero. «Asteriscos» es la línea base sin imagen: debería estar cerca de 0.</figcaption></figure>
     </div>
     <figure class="panel chartcard"><div class="panelhead"><h2>04 / Ensayo a ensayo</h2><span class="badge">calidad del registro</span></div>${graficaEnsayos(s, cwFull)}<figcaption class="hint">Cada punto es un ensayo. Sirve para detectar cansancio (los tiempos suben), distracciones (puntos muy altos) o rachas de errores.</figcaption></figure>
 
     <div class="panel d"><div class="panelhead"><h2>05 / Resultados por categoría</h2></div>
       <div class="tabla-envuelta"><table id="tablaRes"><caption class="sr">Tiempos de reacción medios e índice por categoría de prime</caption><thead><tr><th scope="col">Imagen</th><th scope="col" class="num">TR neg.</th><th scope="col" class="num">TR pos.</th><th scope="col" class="num">Índice</th><th scope="col" class="num">± IC 95 %</th><th scope="col" class="num">n neg + pos</th></tr></thead><tbody>
-      ${filas.map(x => `<tr><th scope="row" class="fnom">${esc(x.nombre)}${x.diana ? " ★" : ""}</th><td class="num">${fmt(x.trNeg)}</td><td class="num">${fmt(x.trPos)}</td><td class="num"><b>${signo(x.indice)}</b></td><td class="num">${Number.isFinite(x.ic95) ? "± " + fmt(x.ic95) : "—"}</td><td class="num">${x.nNeg} + ${x.nPos}</td></tr>`).join("")}</tbody></table></div>
-      <p class="hint">Tiempos en milisegundos. «uno mismo» y «desconocidos» son comparaciones: permiten ver si el efecto es propio de la diana.</p></div>
+      ${filas.map(x => `<tr><th scope="row" class="fnom">${esc(x.nombre)}${x.principal ? " ★" : ""}</th><td class="num">${fmt(x.trNeg)}</td><td class="num">${fmt(x.trPos)}</td><td class="num"><b>${signo(x.indice)}</b></td><td class="num">${Number.isFinite(x.ic95) ? "± " + fmt(x.ic95) : "—"}</td><td class="num">${x.nNeg} + ${x.nPos}</td></tr>`).join("")}</tbody></table></div>
+      <p class="hint">Tiempos en milisegundos. las categorías sin ★ son de comparación: permiten comprobar si el efecto es específico de la categoría principal (★).</p></div>
 
     <div class="calidad"><div class="panelhead"><h2>06 / Calidad de los datos</h2></div>
       <div class="kpis">
@@ -765,7 +764,7 @@
       <ol>
         <li><b>Descargue los datos.</b> «Ensayos .csv» tiene un registro por ensayo; «Resumen .csv» una fila por sesión, con los índices por categoría.</li>
         <li><b>Recoja más participantes.</b> Esta sesión es una sola persona (${nSes} en esta pestaña). Con tres o más sesiones válidas, el resumen añade la puntuación z del índice, como en el estudio.</li>
-        <li><b>Analice y compare.</b> Use el índice de la diana como predictor y los de «uno mismo», «desconocidos» y el bloque de orientación como covariables, como hicieron los autores.</li>
+        <li><b>Analice y compare.</b> Contraste el índice de la categoría principal con los de las categorías de comparación y con el del bloque de orientación (prime neutro).</li>
       </ol>
       <div class="actions"><button type="button" class="btn red" id="dl2">Descargar ensayos .csv ↓</button><button type="button" class="btn red" id="dl3">Descargar resumen .csv ↓</button><a class="btn primary" href="#tarea">Nueva sesión →</a></div></div>`;
     $("#dl2").onclick = () => $("#dlEnsayos").click(); $("#dl3").onclick = () => $("#dlResumen").click();

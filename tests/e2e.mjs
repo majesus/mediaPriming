@@ -71,10 +71,13 @@ async function ciclo(nombre, opts, movil) {
   const [dc] = await Promise.all([page.waitForEvent("download"), page.click("#gcfg")]);
   const json = JSON.parse(await readFile(await dc.path(), "utf8")); assert.equal(json.tiempos.itiMs, 200); assert.equal(json.categorias[0].origen, "propio");
   await elige("co0", "Siluetas por defecto");
-  // cambiar la diana y volver a la original
-  await page.locator("#listaCat .cat").nth(1).locator("input[data-cat=diana]").evaluate(e => e.click());
-  assert.equal(await page.evaluate(() => __mediaPriming.cfg.categorias.filter(c => c.diana).map(c => c.id).join()), "yo");
-  await page.locator("#listaCat .cat").nth(0).locator("input[data-cat=diana]").evaluate(e => e.click());
+  // activar «uno mismo», cambiar la categoría principal y volver a la original
+  await page.locator("#listaCat .cat").nth(1).locator("input[data-cat=activa]").evaluate(e => e.click());
+  await page.evaluate(() => { const s = document.querySelector("#c-principal"); s.value = "yo"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  assert.equal(await page.evaluate(() => __mediaPriming.cfg.categorias.filter(c => c.principal).map(c => c.id).join()), "yo");
+  await page.evaluate(() => { const s = document.querySelector("#c-principal"); s.value = "pareja"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await page.locator("#listaCat .cat").nth(1).locator("input[data-cat=activa]").evaluate(e => e.click());
+  assert.equal(await page.evaluate(() => __mediaPriming.cfg.preset), "personalizado");
   await page.locator("#config .cfg-body").evaluate(e => (e.scrollTop = 0)); await page.waitForTimeout(100);
   if (capt) await page.screenshot({ path: `${capt}/${nombre}-02-config.png` });
   await page.locator("#config .cfg-body").evaluate(e => (e.scrollTop = 1500)); await page.waitForTimeout(100);
@@ -95,17 +98,17 @@ async function ciclo(nombre, opts, movil) {
   await page.waitForSelector("#v-resultados:not([hidden])");
   const ses = await page.evaluate(() => __mediaPriming.sesiones.map(s => ({ n: s.trials.length, completa: s.completa, tipos: [...new Set(s.trials.map(t => t.tipo))], primeMed: s.trials.filter(t => t.tipo === "medida").map(t => t.primeMsReal), acc: s.trials.filter(t => t.acierto).length, tactil: s.tactil })));
   assert.equal(ses.length, 1); assert.equal(ses[0].completa, true);
-  assert.equal(ses[0].n, 48, "demo: 24 + 24 ensayos");
-  assert.equal(ses[0].acc, 48, "todas las respuestas automáticas deben ser correctas");
+  assert.equal(ses[0].n, 32, "demo: 16 + 16 ensayos");
+  assert.equal(ses[0].acc, 32, "todas las respuestas automáticas deben ser correctas");
   const media = ses[0].primeMed.reduce((a, b) => a + b, 0) / ses[0].primeMed.length;
   assert.ok(Math.abs(media - 300) < 17, "duración media del prime ≈ 300 ms, real: " + media);
   assert.ok(ses[0].primeMed.every(x => Math.abs(x - 300) <= 34), "ningún prime se desvía más de 2 fotogramas");
   console.log(`${nombre}: ${ses[0].n} ensayos, prime medio ${media.toFixed(1)} ms, entrada ${ses[0].tactil ? "táctil" : "teclado"}`);
   await page.waitForSelector(".hero-res"); if (capt) await page.screenshot({ path: `${capt}/${nombre}-06-resultados.png`, fullPage: true });
   const [d1] = await Promise.all([page.waitForEvent("download"), page.click("#dlEnsayos")]);
-  const csv = (await readFile(await d1.path(), "utf8")); assert.ok(csv.split("\r\n").length >= 49); assert.match(csv, /TEST-/);
+  const csv = (await readFile(await d1.path(), "utf8")); assert.ok(csv.split("\r\n").length >= 33); assert.match(csv, /TEST-/);
   const [d2] = await Promise.all([page.waitForEvent("download"), page.click("#dlResumen")]);
-  assert.match(await readFile(await d2.path(), "utf8"), /indice_diana_ms/);
+  assert.match(await readFile(await d2.path(), "utf8"), /indice_principal_ms/);
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 
