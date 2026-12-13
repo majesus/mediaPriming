@@ -143,6 +143,11 @@ async function ciclo(nombre, opts, movil) {
   assert.ok(ses[0].primeMed.every(x => Math.abs(x - 300) <= 34), "ningún prime se desvía más de 2 fotogramas");
   console.log(`${nombre}: ${ses[0].n} ensayos, prime medio ${media.toFixed(1)} ms, entrada ${ses[0].tactil ? "táctil" : "teclado"}`);
   await page.waitForSelector(".hero-res"); if (capt) await page.screenshot({ path: `${capt}/${nombre}-06-resultados.png`, fullPage: true });
+  // el consentimiento y el identificador no se heredan en la sesión siguiente
+  await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
+  assert.equal(await page.locator("#consent").isChecked(), false, "el consentimiento se reinicia tras cada sesión");
+  assert.equal(await page.locator("#btnIniciar").isDisabled(), true);
+  await page.click("#tabs a[data-vista=resultados]"); await page.waitForSelector("#v-resultados:not([hidden])");
   const [d1] = await Promise.all([page.waitForEvent("download"), page.click("#dlEnsayos")]);
   const csv = (await readFile(await d1.path(), "utf8")); assert.ok(csv.split("\r\n").length >= 33); assert.match(csv, /TEST-/);
   const [d2] = await Promise.all([page.waitForEvent("download"), page.click("#dlResumen")]);
@@ -150,8 +155,37 @@ async function ciclo(nombre, opts, movil) {
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 
+/* Robustez: estímulo roto bloquea el inicio; salir durante la fase de prime cancela sin esperar a la diana. */
+async function robustez() {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
+  await page.route("**/assets/primes/ia/mujerA-perfil.jpg", r => r.abort());
+  await page.goto(url);
+  await page.click("#tabs a[data-vista=tarea]"); await page.check("#consent"); await page.click("#btnIniciar");
+  await page.waitForSelector("#lienzo .msg h2:has-text('No se pudo completar')", { timeout: 15000 });
+  assert.match(await page.locator("#lienzo .msg").textContent(), /imagen/);
+  await page.click("#lienzo .msg button");
+  await page.waitForFunction(() => document.querySelector("#escenario").hidden);
+  assert.equal(await page.evaluate(() => __mediaPriming.sesiones.length), 0, "no se registra ninguna sesión con estímulos rotos");
+  assert.equal(await page.locator("#consent").isChecked(), false);
+  await page.unroute("**/assets/primes/ia/mujerA-perfil.jpg");
+  // salida durante el prime con ventana de respuesta ilimitada
+  await page.evaluate(() => { const c = __mediaPriming.cfg; c.tiempos.primeMs = 600; c.tiempos.ventanaMs = 0; c.estructura.bloquesOrientacion = 0; c.estructura.practica = 0; });
+  await page.check("#consent"); await page.click("#btnIniciar"); await page.waitForSelector("#lienzo .msg button.primary");
+  await page.click("#lienzo .msg button.primary");
+  for (let i = 0; i < 3 && await page.locator("#lienzo .msg button.primary").count(); i++) { await page.click("#lienzo .msg button.primary"); await page.waitForTimeout(100); }
+  await page.waitForSelector("#lienzo .est-img", { timeout: 10000 });
+  const t0 = Date.now(); await page.keyboard.press("Escape");
+  await page.waitForSelector("#lienzo .msg h2:has-text('Salir')", { timeout: 2000 });
+  assert.ok(Date.now() - t0 < 700, "la salida durante el prime responde sin esperar a la diana");
+  assert.equal(await page.locator("#lienzo .pal").count(), 0, "la palabra diana no llega a mostrarse");
+  await page.click("#lienzo .msg button:not(.primary)");
+  await page.waitForFunction(() => document.querySelector("#escenario").hidden);
+  await ctx.close();
+}
+
 try {
   if (process.env.SOLO !== "movil") await ciclo("escritorio", { viewport: { width: 1280, height: 800 } }, false);
   await ciclo("movil", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true);
+  await robustez();
   console.log("E2E correcto");
 } finally { await browser.close(); srv.close(); }

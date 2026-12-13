@@ -11,7 +11,7 @@
   let cfg = M.crearConfig();
   const propias = {};            // { catId: [{id, nombre, url}] } — solo en memoria
   const sesiones = [];           // sesiones de esta pestaña
-  let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60;
+  let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60, refrescoFiable = true;
 
   /* ================= Configuración: enlace con el formulario ================= */
   const get = (o, p) => p.split(".").reduce((x, k) => x[k], o);
@@ -368,15 +368,19 @@
   $("#abrirCfg2").addEventListener("click", abreCfg);
 
   /* ================= Ejecución de la tarea ================= */
+  const idAleatorio = n => { const b = new Uint8Array(n); (globalThis.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => (b[i] = Math.random() * 256)); return [...b].map(x => (x % 36).toString(36)).join("").toUpperCase(); };
   const frame = () => new Promise(r => requestAnimationFrame(r));
-  async function hasta(t) { let ts; do { ts = await frame(); } while (ts < t - refrescoMs / 2); return ts; }
+  const ABORTA = Symbol("aborta");
+  let abortarFase = false, faseActual = "";
+  async function hasta(t) { let ts; do { ts = await frame(); if (abortarFase) throw ABORTA; } while (ts < t - refrescoMs / 2); return ts; }
 
   async function mideRefresco() {
     const d = []; let a = await frame();
     for (let i = 0; i < 45; i++) { const b = await frame(); d.push(b - a); a = b; }
     d.sort((x, y) => x - y);
     const med = d[Math.floor(d.length / 2)];
-    return med > 4 && med < 50 ? med : 1000 / 60;
+    refrescoFiable = med > 4 && med < 50;
+    return refrescoFiable ? med : 1000 / 60;
   }
 
   const lienzo = $("#lienzo"), esc_ = $("#escenario");
@@ -414,44 +418,56 @@
 
   async function precarga(sesImgs) {
     cacheImg = new Map();
-    const todas = Object.values(sesImgs).flat();
+    const todas = Object.values(sesImgs).flat(), rotas = [];
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch { /* sin API de fuentes */ } }
     await Promise.all(todas.map(async m => {
       if (cacheImg.has(m.url)) return;
       const im = new Image(); im.className = "est-img"; im.alt = ""; im.decoding = "sync"; im.src = m.url;
-      try { await im.decode(); } catch { /* se mostrará aunque el decode falle */ }
-      cacheImg.set(m.url, im);
+      try { await im.decode(); if (!(im.naturalWidth > 0 && im.naturalHeight > 0)) throw new Error("vacía"); cacheImg.set(m.url, im); }
+      catch { rotas.push(m.nombre || m.url); }
     }));
+    if (rotas.length) throw new Error(`No se pudieron cargar ${rotas.length} imagen(es) de prime: ${rotas.slice(0, 5).join(", ")}${rotas.length > 5 ? "…" : ""}. La sesión no se inicia para no presentar estímulos ausentes.`);
   }
 
   function esperaRespuesta(onset, ventana, lados) {
     return new Promise(res => {
-      let hecho = false;
-      const fin = r => { if (hecho) return; hecho = true; document.removeEventListener("keydown", kd, true); $("#resp").removeEventListener("pointerdown", pd); hookRespuesta = null; res(r); };
+      let hecho = false, vivo = true;
+      const fin = r => { if (hecho) return; hecho = true; vivo = false; document.removeEventListener("keydown", kd, true); $("#resp").removeEventListener("pointerdown", pd); hookRespuesta = null; res(r); };
       const kd = e => {
-        if (e.repeat) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt: e.timeStamp - onset, via: "teclado" }); }
       };
-      const pd = e => { const b = e.target.closest("[data-lado]"); if (b) { e.preventDefault(); fin({ lado: b.dataset.lado, rt: e.timeStamp - onset, via: "tactil" }); } };
+      const pd = e => {
+        if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+        const b = e.target.closest("[data-lado]");
+        if (b) { e.preventDefault(); fin({ lado: b.dataset.lado, rt: e.timeStamp - onset, via: e.pointerType === "touch" ? "tactil" : e.pointerType === "pen" ? "lapiz" : "raton" }); }
+      };
       document.addEventListener("keydown", kd, true); $("#resp").addEventListener("pointerdown", pd);
       hookRespuesta = () => fin({ interrumpido: true });
-      if (ventana > 0) hasta(onset + ventana).then(() => fin({ agotado: true }));
+      if (ventana > 0) (async () => { while (vivo) { const ts = await frame(); if (!vivo) break; if (ts >= onset + ventana - refrescoMs / 2) { fin({ agotado: true }); break; } } })();
     });
   }
 
   async function ensayo(t, s, n) {
+    try { return await ensayo_(t, s, n); }
+    catch (e) { enEnsayo = false; hookRespuesta = null; if (e === ABORTA) return { interrumpido: true, fase: faseActual }; throw e; }
+  }
+  async function ensayo_(t, s, n) {
     const tm = cfg.tiempos, orient = t.tipo === "orientacion", primeMs = orient ? tm.primeOrientMs : tm.primeMs;
     const lados = s.lados, correcto = t.val === "pos" ? lados.pos : lados.neg;
-    enEnsayo = true;
+    enEnsayo = true; faseActual = "preparacion";
     let ts = await frame(), on0 = ts;
-    if (tm.itiMs > 0) { dibuja(nodo("fij", "+")); ts = await hasta(on0 + tm.itiMs); }
+    if (tm.itiMs > 0) { faseActual = "iti"; dibuja(nodo("fij", "+")); ts = await hasta(on0 + tm.itiMs); }
     // prime
-    const nPrime = orient ? nodo("ast", "*****") : (cacheImg.get(t.img.url) || nodo("ast", "?"));
-    dibuja(nPrime); const onP = ts; ts = await hasta(onP + primeMs);
+    const nPrime = orient ? nodo("ast", "*****") : cacheImg.get(t.img.url);
+    if (!nPrime) throw new Error("Estímulo no precargado: " + t.img.url);
+    faseActual = "prime"; dibuja(nPrime); const onP = ts; ts = await hasta(onP + primeMs);
     let primeReal = ts - onP, masReal = 0, isiReal = 0;
-    if (tm.mascaraMs > 0) { dibuja(nodo("mas")); const o = ts; ts = await hasta(o + tm.mascaraMs); masReal = ts - o; }
-    if (tm.isiMs > 0) { dibuja(nodo("")); const o = ts; ts = await hasta(o + tm.isiMs); isiReal = ts - o; }
+    if (tm.mascaraMs > 0) { faseActual = "mascara"; dibuja(nodo("mas")); const o = ts; ts = await hasta(o + tm.mascaraMs); masReal = ts - o; }
+    if (tm.isiMs > 0) { faseActual = "isi"; dibuja(nodo("")); const o = ts; ts = await hasta(o + tm.isiMs); isiReal = ts - o; }
     // palabra diana
-    dibuja(nodo("pal", t.palabra)); const onT = ts;
+    faseActual = "diana"; dibuja(nodo("pal", t.palabra)); const onT = ts;
     const r = await esperaRespuesta(onT, tm.ventanaMs, lados);
     enEnsayo = false;
     const reg = {
@@ -476,7 +492,7 @@
   }
 
   async function ejecutaSesion() {
-    const v = M.valida(cfg, propias); if (v.errores.length || ejecutando) return;
+    const v = M.valida(cfg, propias); if (v.errores.length || ejecutando || !$("#consent").checked) return;
     ejecutando = true; document.body.classList.add("en-tarea"); $("#btnIniciar").disabled = true;
     const cfgSnap = M.clone(cfg);
     const semilla = cfgSnap.estructura.semilla.trim() || String(Math.floor(Math.random() * 2 ** 31));
@@ -486,27 +502,34 @@
     const bloques = M.construyeSesion(cfgSnap, imagenes, rng);
     const total = bloques.reduce((a, b) => a + b.ensayos.length, 0);
     const s = {
-      id: "S" + Date.now().toString(36).toUpperCase(), participante: ($("#pId").value.trim() || "sin-id").slice(0, 40),
+      id: "S" + Date.now().toString(36).toUpperCase() + "-" + idAleatorio(6), participante: ($("#pId").value.trim() || "sin-id").slice(0, 40),
       inicio: new Date().toISOString(), cfg: cfgSnap, semilla, lados, trials: [], explicita: null, completa: false,
-      refrescoMs, tactil: esTactil(), agente: navigator.userAgent,
+      refrescoMs, tactil: esTactil(), agente: navigator.userAgent, consentimiento: { momento: new Date().toISOString(), version: M.hashSemilla(cfgSnap.estudio.consentimiento) },
     };
     esc_.hidden = false; esc_.classList.remove("sin-cursor");
     $("#resp").hidden = true; configuraBotones(lados);
+    let cancelaPrep = false;
     const salir = () => {
-      if (enEnsayo) { interrumpir = "salir"; hookRespuesta && hookRespuesta(); }
+      if (enEnsayo) { interrumpir = "salir"; abortarFase = true; hookRespuesta && hookRespuesta(); }
+      else if (!cancelaPantalla && !hechoPrep) cancelaPrep = true;
       else if (cancelaPantalla && confirm("¿Salir de la sesión? Se conservarán los ensayos ya registrados.")) cancelaPantalla();
     };
     $("#escSalir").onclick = salir;
-    const vis = () => { if (document.hidden && ejecutando && enEnsayo) { perdioFoco = true; hookRespuesta && hookRespuesta(); } };
+    const vis = () => { if (document.hidden && ejecutando && enEnsayo) { perdioFoco = true; abortarFase = true; hookRespuesta && hookRespuesta(); } };
+    const blurF = () => { if (ejecutando && enEnsayo) { perdioFoco = true; abortarFase = true; hookRespuesta && hookRespuesta(); } };
+    addEventListener("blur", blurF);
     document.addEventListener("visibilitychange", vis);
     const kEsc = e => { if (e.key === "Escape") { e.preventDefault(); salir(); } };
     document.addEventListener("keydown", kEsc);
     const FIN = Symbol("fin");
+    let hechoPrep = false;
 
     try {
       lienzo.innerHTML = `<div class="msg"><h2>Preparando…</h2><p>Cargando las imágenes y calibrando la pantalla.</p></div>`;
       await precarga(imagenes);
-      s.refrescoMs = refrescoMs = await mideRefresco();
+      if (cancelaPrep) throw FIN;
+      s.refrescoMs = refrescoMs = await mideRefresco(); s.refrescoFiable = refrescoFiable;
+      hechoPrep = true; if (cancelaPrep) throw FIN;
       refresca();
 
       if (SALIR === await pantalla({
@@ -537,13 +560,14 @@
         for (let i = 0; i < b.ensayos.length; i++) {
           let reg;
           for (;;) {
-            interrumpir = null; perdioFoco = false;
+            interrumpir = null; perdioFoco = false; abortarFase = false;
             reg = await ensayo(b.ensayos[i], s, i + 1);
             enEnsayo = false;
-            if (interrumpir || perdioFoco) { if (!interrumpir) interrumpir = "foco"; reg = { interrumpido: true }; }
+            if (interrumpir || perdioFoco) { if (!interrumpir) interrumpir = "foco"; reg = { interrumpido: true, fase: reg.fase }; }
             if (!reg.interrumpido) break;
             esc_.classList.remove("sin-cursor"); $("#resp").hidden = true;
             const motivo = interrumpir; interrumpir = null;
+            (s.interrupciones = s.interrupciones || []).push({ ensayo: global + 1, bloque: bi + 1, fase: reg.fase || "", motivo, momento: new Date().toISOString(), prime_visto: ["prime", "mascara", "isi", "diana"].includes(reg.fase) });
             const sal = await pantalla(motivo === "foco"
               ? { titulo: "Tarea en pausa", html: "<p>La pestaña dejó de estar activa. El ensayo en curso se repetirá.</p>", botones: [{ t: "Continuar", v: false, p: true }, { t: "Salir de la sesión", v: true }] }
               : { titulo: "¿Salir de la sesión?", html: "<p>Se conservarán los ensayos ya registrados, marcando la sesión como incompleta.</p>", botones: [{ t: "Seguir", v: false, p: true }, { t: "Salir", v: true }] });
@@ -558,14 +582,19 @@
       $("#resp").hidden = true; esc_.classList.remove("sin-cursor");
       if (cfgSnap.explicita.activa) { s.explicita = await cuestionario(cfgSnap, rng); if (s.explicita === SALIR) { s.explicita = null; throw FIN; } }
       s.completa = true;
-    } catch (e) { if (e !== FIN) { console.error(e); } }
+    } catch (e) {
+      if (e !== FIN) {
+        console.error(e); abortarFase = false;
+        await pantalla({ titulo: "No se pudo completar la sesión", html: `<p>${esc(e && e.message ? e.message : "Error inesperado.")}</p><p>Avise a la persona investigadora.</p>`, botones: [{ t: "Cerrar", v: true, p: true }] });
+      }
+    }
     finally {
-      document.removeEventListener("visibilitychange", vis); document.removeEventListener("keydown", kEsc);
-      s.fin = new Date().toISOString();
+      document.removeEventListener("visibilitychange", vis); removeEventListener("blur", blurF); document.removeEventListener("keydown", kEsc);
+      s.fin = new Date().toISOString(); s.vias = [...new Set(s.trials.map(t => t.via).filter(Boolean))];
       if (s.trials.length) { sesiones.push(s); sinGuardar = true; }
       esc_.hidden = true; document.body.classList.remove("en-tarea"); lienzo.replaceChildren();
       ejecutando = false; actualizaBoton();
-      $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+      $("#pId").value = "P-" + idAleatorio(6); $("#consent").checked = false; actualizaBoton();
     }
     if (s.trials.length) {
       location.hash = cfgSnap.estudio.mostrarResultados ? "#resultados" : "#tarea";
@@ -717,13 +746,15 @@
       nulo: `Tras ver «${esc(nombreMin)}», los tiempos medios de respuesta a palabras negativas (${fmt(d?.trNeg)} ms) y positivas (${fmt(d?.trPos)} ms) no se distinguen con claridad. No equivale a «indiferencia» ni a «ausencia de actitud»: con pocos ensayos un resultado individual es muy ruidoso.`,
       nd: "No hay suficientes ensayos válidos para calcular el índice de la categoría principal." }[sig];
     const lo = d && Number.isFinite(d.ic95) ? d.indice - d.ic95 : NaN, hi = d && Number.isFinite(d.ic95) ? d.indice + d.ic95 : NaN;
-    const dentro = r.temporizacion.dentroDeUnFotograma;
+    const dentro = r.temporizacion.dentroDeUnFotograma, tact = s.vias ? s.vias.some(v => v !== "teclado") : s.tactil;
     const checks = [
       [r.excluido ? "warn" : "ok", r.excluido ? `Errores: ${fmt(r.tasaErrores, 1)} %, igual o por encima del umbral (${umbral} %). En el estudio esta sesión se excluiría del análisis.` : `Errores: ${fmt(r.tasaErrores, 1)} %, por debajo del umbral de exclusión${umbral ? ` (${umbral} %)` : " (sin exclusión)"}.`],
       [dentro >= 95 ? "ok" : "warn", `Prime solicitado de ${c.tiempos.primeMs} ms: mediana real de ${fmt(r.temporizacion.medianaPrimeMs, 1)} ms y ${fmt(dentro, 0)} % de las imágenes dentro de ±1 fotograma.${dentro >= 95 ? "" : " El dispositivo mostró las imágenes con irregularidades: repita en otro equipo si necesita rigor temporal."}`],
       [minN >= 8 ? "ok" : "warn", `Ensayos válidos por celda (imagen × tipo de palabra): mínimo ${minN}.${minN >= 8 ? "" : " Con menos de 8 el índice individual es muy inestable; añada bloques o repeticiones."}`],
+      [s.refrescoFiable === false ? "warn" : "ok", s.refrescoFiable === false ? "No se pudo medir la frecuencia de refresco de la pantalla; se asumieron 60 Hz. Los tiempos de esta sesión no son fiables." : `Frecuencia de refresco medida: ${fmt(1000 / (s.refrescoMs || 16.7), 0)} Hz.`],
+      [(s.interrupciones || []).length ? "warn" : "ok", (s.interrupciones || []).length ? `${s.interrupciones.length} interrupción(es) (pérdida de foco o salida): el ensayo en curso se repitió. Consulte los intentos en la exportación.` : "Sin interrupciones."],
       [r.anticipados ? "warn" : "ok", r.anticipados ? `${r.anticipados} respuesta(s) en menos de 150 ms: posibles anticipaciones sin leer la palabra${c.respuesta.tiempoMinMs ? " (excluidas del índice)" : ""}.` : "Sin respuestas anticipadas (menos de 150 ms)."],
-      [s.tactil ? "info" : "ok", s.tactil ? "Respuesta táctil: la pantalla añade latencia y ruido. No mezcle en un mismo análisis sesiones táctiles y con teclado." : "Respuesta con teclado: menor latencia y más fiable para tiempos de reacción."],
+      [tact ? "info" : "ok", tact ? "Respuesta táctil: la pantalla añade latencia y ruido. No mezcle en un mismo análisis sesiones táctiles y con teclado." : "Respuesta con teclado: menor latencia y más fiable para tiempos de reacción."],
     ];
     const ic = { ok: "✓", warn: "!", info: "i" };
     const exp = Number.isFinite(r.explicita) ? r.explicita : null, pts = c.explicita.puntos;
@@ -787,7 +818,7 @@
   }
 
   $("#dlEnsayos").addEventListener("click", () => { descarga("mediapriming-ensayos.csv", M.csvEnsayos(sesiones), "text/csv;charset=utf-8"); sinGuardar = false; });
-  $("#dlResumen").addEventListener("click", () => { descarga("mediapriming-resumen.csv", M.csvResumen(sesiones), "text/csv;charset=utf-8"); sinGuardar = false; });
+  $("#dlResumen").addEventListener("click", () => { descarga("mediapriming-resumen.csv", M.csvResumen(sesiones), "text/csv;charset=utf-8"); });
   $("#dlFicha").addEventListener("click", () => {
     const s = sesiones.find(x => x.id === $("#selSesion").value); if (!s) return;
     const { trials, agente, ...resto } = s;
