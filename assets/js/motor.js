@@ -442,15 +442,23 @@
     const cab = ["sesion_id", "participante", "fecha_iso", "completa", "elegible_analisis", "motivo_no_elegible", "excluido_por_errores", "tasa_errores_pct", "n_anticipados", "n_errores_respuesta", "n_omisiones", "n_interrupciones", "indice_orientacion_ms", "orientacion_tr_neg_ms", "orientacion_tr_pos_ms",
       ...idsCat.flatMap(id => [`${id}_tr_neg_ms`, `${id}_tr_pos_ms`, `${id}_indice_ms`, `${id}_n_neg`, `${id}_n_pos`]),
       ...idsCat.map(id => `contraste_principal_menos_${id}_ms`),
-      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo"];
+      "indice_principal_ms", "indice_principal_ic95_ms", "explicita_media", "prime_mediana_ms", "prime_dentro_1_fotograma_pct", "refresco_hz", "refresco_fiable", "navegador", "vias", "tactil", "semilla", "lado_positivo", "esquema", "version_app", "protocolo_sha256", "consentimiento_sha256", "consentimiento_momento"];
     const f = [fila(cab)];
     for (const { s, r } of res) {
       f.push(fila([s.id, s.participante, s.inicio, s.completa ? 1 : 0, r.elegible ? 1 : 0, r.motivoNoElegible, r.excluido ? 1 : 0, r.tasaErrores, r.anticipados, r.erroresRespuesta, r.omisiones, (s.interrupciones || []).length, r.orientacion.indice, r.orientacion.trNeg, r.orientacion.trPos,
         ...idsCat.flatMap(id => { const c = r.porCategoria[id]; return c ? [c.trNeg, c.trPos, c.indice, c.nNeg, c.nPos] : ["", "", "", "", ""]; }),
         ...idsCat.map(id => { const c = r.porCategoria[id]; return r.principal && c && c !== r.principal && Math.min(c.nNeg, c.nPos) >= MIN_VALIDOS_CELDA && Math.min(r.principal.nNeg, r.principal.nPos) >= MIN_VALIDOS_CELDA ? r.principal.indice - c.indice : ""; }),
         r.principal ? r.principal.indice : "", r.principal ? r.principal.ic95 : "", r.explicita, r.temporizacion.medianaPrimeMs, r.temporizacion.dentroDeUnFotograma,
-        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos]));
+        s.refrescoMs ? 1000 / s.refrescoMs : "", s.refrescoFiable === false ? 0 : 1, s.agente || "", (s.vias || []).join("|"), s.tactil ? 1 : 0, s.semilla, s.lados && s.lados.pos,
+        s.esquema || "", s.versionApp || "", s.protocoloSha256 || "", (s.consentimiento && s.consentimiento.sha256) || "", (s.consentimiento && s.consentimiento.momento) || ""]));
     }
+    return "﻿" + f.join("\r\n") + "\r\n";
+  }
+
+  /* Intentos interrumpidos: un registro por interrupción, con la fase en que ocurrió y si el prime pudo verse. */
+  function csvInterrupciones(sesiones) {
+    const f = [fila(["sesion_id", "participante", "ensayo_global_previo", "bloque", "fase", "motivo", "prime_visto", "momento_iso"])];
+    for (const s of sesiones) for (const x of s.interrupciones || []) f.push(fila([s.id, s.participante, x.ensayo, x.bloque, x.fase, x.motivo, x.prime_visto ? 1 : 0, x.momento]));
     return "﻿" + f.join("\r\n") + "\r\n";
   }
 
@@ -486,7 +494,7 @@
   const API = {
     ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
     activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados, ladoPorCodigo,
-    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
+    RANGOS, TOL_FOTOGRAMAS, MAX_PCT_FUERA_TOLERANCIA, MAX_ENSAYOS, normalizaTecla, t975, clasificaEnsayo, mediana, MIN_VALIDOS_CELDA, indice, resume, csvEnsayos, csvResumen, csvInterrupciones, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Motor = Object.freeze(API);

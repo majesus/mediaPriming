@@ -479,7 +479,7 @@
       tipo: t.tipo, cat: t.cat, img: t.img, palabra: t.palabra, val: t.val, n, ladoCorrecto: correcto,
       primeMsSolicitado: primeMs, primeMsReal: primeReal, mascaraMsReal: masReal, isiMsReal: isiReal, soaMsReal: primeReal + masReal + isiReal,
     };
-    if (r.interrumpido) return { interrumpido: true };
+    if (r.interrumpido) return { interrumpido: true, fase: faseActual };
     Object.assign(reg, r.agotado
       ? { respondido: false, agotado: true, acierto: false, rt: NaN, ladoRespondido: "", via: "" }
       : { respondido: true, agotado: false, acierto: r.lado === correcto, rt: r.rt, ladoRespondido: r.lado, via: r.via });
@@ -497,6 +497,15 @@
   }
 
   async function ejecutaSesion() {
+    try { await ejecutaSesion_(); }
+    catch (e) { // error previo al bloque protegido (construcción de la sesión): se restablece el estado y se informa
+      console.error(e); ejecutando = false; enEnsayo = false; document.body.classList.remove("en-tarea"); esc_.hidden = true; actualizaBoton();
+      avisoCfg(`No se pudo iniciar la sesión: ${e && e.message ? e.message : "error inesperado"}.`, true);
+    }
+  }
+  async function sha256(t) { if (!(globalThis.crypto && crypto.subtle)) return ""; const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  const versionApp = () => { const m = ((document.querySelector("script[src*='app.js']") || {}).src || "").match(/[?&]v=([\w.-]+)/); return m ? m[1] : "dev"; };
+  async function ejecutaSesion_() {
     const v = M.valida(cfg, propias); if (v.errores.length || ejecutando || !$("#consent").checked) return;
     ejecutando = true; document.body.classList.add("en-tarea"); $("#btnIniciar").disabled = true;
     const cfgSnap = M.clone(cfg);
@@ -507,9 +516,10 @@
     const bloques = M.construyeSesion(cfgSnap, imagenes, rng);
     const total = bloques.reduce((a, b) => a + b.ensayos.length, 0);
     const s = {
-      id: "S" + Date.now().toString(36).toUpperCase() + "-" + idAleatorio(6), participante: ($("#pId").value.trim() || "sin-id").slice(0, 40),
+      id: "S-" + ((globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36).toUpperCase() + "-" + idAleatorio(12)), participante: ($("#pId").value.trim() || "sin-id").slice(0, 40),
       inicio: new Date().toISOString(), cfg: cfgSnap, semilla, lados, trials: [], explicita: null, completa: false,
-      refrescoMs, tactil: esTactil(), agente: navigator.userAgent, consentimiento: { momento: new Date().toISOString(), version: M.hashSemilla(cfgSnap.estudio.consentimiento) },
+      refrescoMs, tactil: esTactil(), agente: navigator.userAgent, consentimiento: { momento: new Date().toISOString(), version: M.hashSemilla(cfgSnap.estudio.consentimiento), sha256: await sha256(cfgSnap.estudio.consentimiento) },
+      protocoloSha256: await sha256(JSON.stringify(cfgSnap)), versionApp: versionApp(), esquema: 2,
     };
     esc_.hidden = false; esc_.classList.remove("sin-cursor");
     $("#resp").hidden = true; configuraBotones(lados);
@@ -823,6 +833,7 @@
   }
 
   $("#dlEnsayos").addEventListener("click", () => { descarga("mediapriming-ensayos.csv", M.csvEnsayos(sesiones), "text/csv;charset=utf-8"); sinGuardar = false; });
+  $("#dlInterrup").addEventListener("click", () => descarga("mediapriming-interrupciones.csv", M.csvInterrupciones(sesiones), "text/csv;charset=utf-8"));
   $("#dlResumen").addEventListener("click", () => { descarga("mediapriming-resumen.csv", M.csvResumen(sesiones), "text/csv;charset=utf-8"); });
   $("#dlFicha").addEventListener("click", () => {
     const s = sesiones.find(x => x.id === $("#selSesion").value); if (!s) return;
@@ -839,5 +850,5 @@
   construyeSliders(); poblarFormulario(); refresca(); ir();
   mideRefresco().then(m => { refrescoMs = m; refresca(); });
   // Gancho de pruebas automáticas (solo lectura/escritura de configuración)
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]depuracion\b/.test(location.search)) globalThis.__mediaPriming = { get cfg() { return cfg; }, sesiones, propias };
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) globalThis.__mediaPriming = { get cfg() { return cfg; }, sesiones, propias };
 })();
