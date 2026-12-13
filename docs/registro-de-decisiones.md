@@ -28,7 +28,7 @@ Documento vivo. Última actualización: 13/12/2026. Reúne en un solo lugar lo d
 
 ## 3. Palabras del estímulo
 
-Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. La referencia y el estado de la licencia (no verificada) se muestran también en la interfaz: pestaña 01 Estudio (desplegable del panel de fidelidad), pestaña 02 Tarea (texto visible) y pie de página. Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
+Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (2017) aportado por el investigador. Criterios, valores de las 16 palabras y limitaciones (entre ellas la frecuencia léxica, `[GAP-DATO]`) en [`palabras-normas.md`](palabras-normas.md). La lista es el valor por defecto y sigue siendo configurable. La referencia y el estado de la licencia (no verificada) se muestran también en la interfaz: pestaña 01 Estudio (desplegable del panel de fidelidad), pie de página (la pestaña 02 Tarea no la repite). Pendiente de confirmación del investigador: aceptar la lista o pedir otra con criterios distintos.
 
 ## 4. Pendientes que requieren decisión del investigador
 
@@ -55,7 +55,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 19 | Este registro de decisiones. |
 | 20 | Lista de palabras por defecto seleccionada con las normas de valencia y activación. |
 | 21 | Cita y estado de licencia de las normas visibles en la interfaz (panel «Fidelidad», sección «Fuente de las palabras por defecto y licencia»). |
-| 22 | La cita se muestra además sin desplegar en la pestaña 02 Tarea (panel «Qué ocurrirá») y en el pie de todas las pestañas. |
+| 22 | La cita se muestra además en el pie de todas las pestañas. Por decisión del investigador no se repite en 02 Tarea (ya consta en 01 Estudio). |
 
 ## 6. Pruebas y despliegue
 
