@@ -351,3 +351,10 @@ test("MP3-41: fixtures de índice y contraste", () => {
   const ex = M.puntuaExplicita({ respuestas: [{ valor: 1, invertido: true }, { valor: 1, invertido: false }] }, 7);
   assert.equal(ex, 4);
 });
+
+test("escala explícita: 15 pares y polaridad original de la misma longitud", () => {
+  const c = M.crearConfig();
+  assert.equal(c.explicita.pares.length, 15);
+  assert.equal(M.POLARIDAD_ORIGINAL.length, 15);
+  assert.equal(c.explicita.polaridadOriginal, true);
+});
