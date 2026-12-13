@@ -20,7 +20,7 @@
     return {
       guarda: s => { try { const copia = plano(s); cola = cola.then(() => tx("readwrite", st => st.put(copia))).then(() => { estadoLocal.ok = true; }, () => { estadoLocal.ok = false; }); return cola; } catch { estadoLocal.ok = false; return Promise.resolve(); } },
       lista: () => tx("readonly", st => st.getAll()).catch(() => []),
-      vacia: () => tx("readwrite", st => st.clear()).then(() => true, () => false),
+      vacia: () => { const p = cola.then(() => tx("readwrite", st => st.clear())).then(() => true, () => false); cola = p.then(() => {}); return p; },
     };
   })();
   const estadoLocal = { ok: null };
@@ -944,6 +944,16 @@
       if (!ok) { alert("No se pudo vaciar la copia local de este navegador. Las sesiones se conservan en esta pestaña; descargue los datos y reintente."); return; }
       sesiones.length = 0; sinGuardar = false; pintaResultados();
     });
+  });
+  $("#limpiaPuesto").addEventListener("click", () => {
+    if (ejecutando) return;
+    if (sinGuardar && !confirm("Hay sesiones sin descargar en esta pestaña. ¿Limpiar el puesto de todos modos? Se liberarán las fotografías cargadas y el código de participante.")) return;
+    if (!sinGuardar && !confirm("¿Limpiar el puesto? Se liberarán las fotografías cargadas en memoria y el código de participante.")) return;
+    Object.keys(propias).forEach(k => { propias[k].forEach(m => URL.revokeObjectURL(m.url)); delete propias[k]; });
+    pendRevocar.splice(0).forEach(u => URL.revokeObjectURL(u));
+    cacheImg = new Map();
+    $("#pId").value = "P-" + idAleatorio(6); $("#consent").checked = false;
+    pintaCategorias(); marcaPersonalizado(); refresca(); actualizaBoton();
   });
   window.addEventListener("beforeunload", e => { if (sinGuardar) { e.preventDefault(); e.returnValue = ""; } });
 

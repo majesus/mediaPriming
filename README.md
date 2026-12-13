@@ -33,7 +33,7 @@ Es una **adaptación** de la tarea, no una réplica certificada: la traducción 
 
 ## Datos y exportación
 
-Los datos permanecen en la pestaña hasta su descarga. `mediapriming-ensayos.csv` (un registro por ensayo, con duraciones reales de prime/máscara/ISI y SOA), `mediapriming-resumen.csv` (una fila por sesión, con índices por categoría, índice de orientación, puntuación z con ≥ 3 sesiones válidas y puntuación explícita) y una ficha `.json` por sesión. Las duraciones se cuantifican en fotogramas (`requestAnimationFrame`) y se registra la duración real y la frecuencia de pantalla.
+Los datos permanecen en la pestaña hasta su descarga. `mediapriming-ensayos.csv` (un registro por ensayo, con duraciones reales de prime/máscara/ISI y SOA), `mediapriming-resumen.csv` (una fila por sesión, con índices por categoría, índice de orientación, índice principal analítico (solo en sesiones elegibles) y puntuación explícita) y una ficha `.json` por sesión. Las duraciones se cuantifican en fotogramas (`requestAnimationFrame`) y se registra la duración real y la frecuencia de pantalla.
 
 ## Pruebas
 

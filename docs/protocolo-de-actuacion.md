@@ -22,7 +22,7 @@ Marque **Usar en la tarea** en cada categoría que desee presentar y deje la **C
 
 **Paso 6. Medida explícita.** Al final aparece el diferencial semántico de 15 pares: la persona responde con su primera impresión.
 
-**Paso 7. Resultados.** En la pestaña **Resultados** descargue **Paquete completo .json**, **Ensayos .csv**, **Resumen .csv** e **Interrupciones .csv**. Guárdelos fuera de la carpeta del repositorio y haga una copia de seguridad cifrada. Después pulse **Borrar datos** y cierre la pestaña: es lo que elimina del navegador las imágenes y las respuestas.
+**Paso 7. Resultados.** En la pestaña **Resultados** descargue **Paquete completo .json**, **Ensayos .csv**, **Resumen .csv** e **Interrupciones .csv**. Guárdelos fuera de la carpeta del repositorio y haga una copia de seguridad cifrada. Después pulse **Borrar datos** (elimina las sesiones de la pestaña y de la copia local de IndexedDB) y **Limpiar puesto** (libera las fotografías cargadas en memoria y restablece el código de participante), y cierre la pestaña.
 
 **Paso 8. Lectura del resultado.** El índice es TR(negativas) − TR(positivas) tras la pareja; más positivo indica una evaluación automática más positiva. Con un participante, interprételo como ilustración de la técnica y no como medida de su relación: no hay fiabilidad estimada para una persona (Parsons et al., 2019, proponen informar siempre la fiabilidad). Si la sesión no es elegible, no se calcula contraste y así debe informarse.
 
