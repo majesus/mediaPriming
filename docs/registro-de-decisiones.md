@@ -69,6 +69,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 29 | Aspectos pendientes con recomendaciones fundamentadas únicamente en literatura verificada: `docs/pendientes-y-recomendaciones.md`. Lo no respaldado queda marcado `[GAP-CITA]`, `[GAP-DATO]` o `[INFERENCIA]` y no se convierte en decisión sin validación del usuario. |
 | 30 | Alcance: **estudio de caso** (decisión del usuario, 2026-12-13). Potencia, modelo mixto de grupo y preinscripción dejan de ser requisitos; análisis intraparticipante e ilustrativo. Pendiente: escala explícita validada (sin respuesta). Ver `docs/pendientes-y-recomendaciones.md`. |
 | 31 | Escala explícita: el artículo de McNulty (2013) describe un diferencial semántico de 15 pares (ref. Osgood et al., 1957) pero publica solo dos pares y no los puntos; el resto está en el suplemento, aún sin obtener. Los 15 pares de la aplicación no se atribuyen al estudio. |
+| 32 | Suplemento de McNulty et al. (2013) obtenido y leído: escala explícita de **7 puntos**, quince pares, rango 15–105, α = .89/.91 (verificado); los 15 pares siguen sin publicarse (solo dos). Confirmados también 3 bloques, 315/300 ms, 8+8 palabras, 4 orientaciones y exclusión por ≥ 20 % de errores. El control de la aplicación de 7 puntos pasa a estar respaldado (`libre: false`). Detalle en `docs/pendientes-y-recomendaciones.md`. |
 
 ## 6. Pruebas y despliegue
 
