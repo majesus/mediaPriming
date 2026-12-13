@@ -178,3 +178,10 @@ dialog.msub{max-width:none}.ms-cab .config-close{white-space:nowrap}
 .alc-sec{padding:0 0 4px;margin:0 0 14px}
 .alc-sec p{margin:0;font-size:14.5px;line-height:1.65;color:var(--dark)}
 .alc-sec .alc-num{font:800 10.5px/1.4 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+
+.alc-intro,.alc-sec p{text-wrap:pretty;overflow-wrap:normal;hyphens:manual}
+#mParticipante form{display:flex;flex-direction:column;min-height:0;max-height:inherit;width:100%}
+.cfg-lab{display:block;margin:16px 0 6px;font:800 10.5px/1.4 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dark)}
+.cfg-inp{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:2px solid var(--dark);background:#fff;font:16px Inter,sans-serif;color:var(--dark)}
+.cfg-inp:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.alc-err{margin:12px 0 0;padding:8px 10px;border-left:4px solid var(--accent);background:rgba(200,16,46,.08);font-size:14px;font-weight:600;color:var(--accent-dark)}

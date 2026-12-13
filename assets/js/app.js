@@ -359,12 +359,12 @@
     $("#btnIniciar").disabled = !ok || ejecutando;
     const sint = M.activas(cfg).some(c => c.origen !== "propio"), items = [
       [!v.errores.length, v.errores.length ? `Protocolo: ${v.errores.length} error(es) de configuración. ${esc(v.errores[0])}` : "Protocolo: válido."],
-      [!sint, sint ? "Estímulos: hay categorías con imágenes sintéticas (demostración); para pareja real suba las fotografías de cada participante." : "Estímulos: imágenes propias cargadas."],
+      [!sint, sint ? "Estímulos: imágenes sintéticas de demostración; esta sesión se exportará como «demo_o_prueba». Para una pareja real, cargue sus fotografías en Configuración." : "Estímulos: imágenes propias cargadas."],
       [$("#consent").checked, $("#consent").checked ? "Consentimiento: confirmado." : "Consentimiento: pendiente de confirmar."],
       [refrescoFiable === true, refrescoFiable === true ? "Pantalla: refresco medido y estable en la última calibración." : refrescoFiable === false ? "Pantalla: refresco inestable o no medible; la sesión no será elegible." : "Pantalla: refresco aún sin medir (se mide al comenzar; hasta entonces no consta como verificado)."],
       [estadoLocal.ok !== false && !!globalThis.indexedDB, globalThis.indexedDB ? "Copia local: se guarda tras cada ensayo en este navegador (no sustituye a descargar los datos)." : "Copia local: no disponible en este navegador; descargue los datos al terminar."],
     ];
-    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : "!"} ${t}`).join("<br>");
+    $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : /^Estímulos/.test(t) ? "ℹ" : "!"} ${t}`).join("<br>");
   }
   $("#consent").addEventListener("change", () => { consentMomento = $("#consent").checked ? new Date().toISOString() : null; actualizaBoton(); });
   $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -418,20 +418,36 @@
   $("#abrirCfg2").addEventListener("click", abreCfg);
 
   /* Modo participante: la clave de salida solo evita accesos accidentales; no protege frente a quien tenga el equipo y conozca el navegador. */
-  async function activaModoParticipante() {
-    if (ejecutando) return;
-    const c = (prompt("Defina una clave de al menos 4 caracteres para salir del modo participante. Guárdela: sin ella solo podrá salir recargando la página.") || "").trim();
-    if (!(globalThis.crypto && crypto.subtle)) { avisoCfg("No se activó el modo participante: este contexto no dispone de WebCrypto (use HTTPS o localhost).", true); return; }
-    if (c.length < 4) { avisoCfg("No se activó el modo participante: la clave debe tener al menos 4 caracteres.", true); return; }
-    claveParticipante = await sha256(c); modoPart = true; document.body.classList.add("modo-participante");
-    if (dlg.open) cierraCfg(); location.hash = "#tarea"; ir();
+  const dP = $("#mParticipante"); let modoDlg = "activa";
+  function abreDlgPart(m) {
+    modoDlg = m; $("#partActiva").hidden = m !== "activa"; $("#partSale").hidden = m !== "sale"; $("#partError").hidden = true;
+    $("#partEyebrow").textContent = m === "activa" ? "Modo participante" : "Salida del modo participante";
+    $("#partTitulo").textContent = m === "activa" ? "Entregar al participante" : "Salir del modo participante";
+    $("#partOk").textContent = m === "activa" ? "Activar modo participante" : "Salir";
+    $("#partCuenta").textContent = m === "activa" ? "Las sesiones de esta pestaña se conservan." : "Se conservan las sesiones de esta pestaña.";
+    $("#partClave").value = ""; $("#partClaveSal").value = "";
+    dP.showModal(); ($(m === "activa" ? "#partClave" : "#partClaveSal")).focus();
   }
-  async function salirModoParticipante() {
-    if (ejecutando || !modoPart) return;
-    const c = (prompt("Clave del investigador:") || "").trim();
-    if (!c || (await sha256(c)) !== claveParticipante) { alert("Clave incorrecta."); return; }
-    modoPart = false; claveParticipante = ""; document.body.classList.remove("modo-participante"); ir();
-  }
+  const errPart = t => { const e = $("#partError"); e.textContent = t; e.hidden = false; };
+  const cierraPart = () => { dP.close(); const f = modoPart ? $("#btnSalirPart") : $("#btnParticipante"); if (f && f.offsetParent) f.focus(); };
+  function activaModoParticipante() { if (ejecutando) return; abreDlgPart("activa"); }
+  function salirModoParticipante() { if (ejecutando || !modoPart) return; abreDlgPart("sale"); }
+  $("#partForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (modoDlg === "activa") {
+      const c = $("#partClave").value.trim();
+      if (!(globalThis.crypto && crypto.subtle)) { errPart("No se pudo activar: este contexto no dispone de WebCrypto (use HTTPS o localhost)."); return; }
+      if (c.length < 4) { errPart("La clave debe tener al menos 4 caracteres."); return; }
+      claveParticipante = await sha256(c); modoPart = true; document.body.classList.add("modo-participante");
+      dP.close(); if (dlg.open) cierraCfg(); location.hash = "#tarea"; ir();
+    } else {
+      const c = $("#partClaveSal").value.trim();
+      if (!c || (await sha256(c)) !== claveParticipante) { errPart("Clave incorrecta."); return; }
+      modoPart = false; claveParticipante = ""; document.body.classList.remove("modo-participante"); dP.close(); ir();
+    }
+  });
+  $("#partCerrar").addEventListener("click", cierraPart); $("#partCancela").addEventListener("click", cierraPart);
+  dP.addEventListener("click", e => { if (e.target === dP) cierraPart(); });
   $("#btnParticipante").addEventListener("click", activaModoParticipante);
   $("#btnSalirPart").addEventListener("click", salirModoParticipante);
   { const al = $("#mAlcance"); const cierraAl = () => { al.close(); $("#btnAlcance").focus(); };

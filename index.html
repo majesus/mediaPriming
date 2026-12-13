@@ -45,10 +45,10 @@
           <li><b>Respuesta</b><span id="txtResp">—</span></li>
         </ol>
         <div class="resumen-cifras" id="cifras"></div>
-        <div class="actions"><a class="btn primary" href="#tarea">Preparar una tarea →</a><button class="btn" type="button" id="abrirCfg2">Ajustar el procedimiento ⚙</button></div>
+        <div class="actions"><a class="btn primary" href="#tarea">Ir a la tarea →</a><button class="btn" type="button" id="abrirCfg2">Ajustar el procedimiento ⚙</button></div>
       </div>
 
-      <div class="panel d">
+      <div class="panel">
         <div class="panelhead"><h2>02 / Fidelidad con McNulty et al. (2013)</h2><span class="badge" id="badgeFid">—</span></div>
         <p class="hint">Cada fila compara el procedimiento publicado con su configuración actual. «Libre» indica un parámetro que el artículo no especifica y que usted fija.</p>
         <div class="tabla-envuelta"><table class="fid" id="tablaFid"><caption class="sr">Comparación del procedimiento con el estudio de referencia</caption>
@@ -85,8 +85,8 @@
     <!-- 02 · TAREA -->
     <section class="vista" id="v-tarea" aria-labelledby="h-tarea" hidden>
       <p class="eyebrow">02 / Tarea</p>
-      <h1 id="h-tarea" tabindex="-1">Preparar la tarea</h1>
-      <p class="sub">Complete los datos de la tarea. La tarea ocupa toda la pantalla; en el móvil, use el teléfono en vertical y responda con los dos botones inferiores.</p>
+      <h1 id="h-tarea" tabindex="-1">Tarea</h1>
+      <p class="sub">La persona investigadora introduce aquí el código del participante, comprueba el protocolo y las imágenes y, si procede, entrega el equipo al participante. La tarea ocupa toda la pantalla; en el móvil se usa el teléfono en vertical y se responde con los dos botones inferiores.</p>
       <div class="layout">
         <div class="panel">
           <div class="panelhead"><h2>01 / Participante</h2></div>
@@ -98,7 +98,7 @@
           <div class="actions"><button id="btnIniciar" class="btn primary" type="button" disabled>Comenzar la tarea</button><button id="btnParticipante" class="btn" type="button" title="Oculta Estudio, Resultados y Configuración para entregar el equipo a un participante">Entregar al participante</button></div>
           <p class="hint" id="ayudaIniciar">Marque la confirmación de consentimiento para comenzar.</p>
         </div>
-        <div class="panel d">
+        <div class="panel">
           <div class="panelhead"><h2>02 / Qué ocurrirá</h2><span class="badge" id="badgeDur">—</span></div>
           <ol class="fases" id="fases"></ol>
           <p class="hint" id="notaDispositivo"></p>
@@ -110,7 +110,7 @@
     <section class="vista" id="v-resultados" aria-labelledby="h-resultados" hidden>
       <p class="eyebrow">03 / Registro, lectura y exportación</p>
       <h1 id="h-resultados" tabindex="-1">Resultados</h1>
-      <div id="sinSesiones" class="panel d"><p>Todavía no hay sesiones en esta pestaña. Complete una tarea para ver aquí qué significa su resultado y descargar los datos.</p><div class="actions"><a class="btn primary" href="#tarea">Preparar una tarea →</a></div></div>
+      <div id="sinSesiones" class="panel"><p>Todavía no hay sesiones en esta pestaña. Complete una tarea para ver aquí qué significa su resultado y descargar los datos.</p><div class="actions"><a class="btn primary" href="#tarea">Ir a la tarea →</a></div></div>
       <div id="conSesiones" hidden>
         <div class="toolbar">
           <div><label for="selSesion" class="lab">Sesión</label><select id="selSesion"></select></div>
@@ -311,6 +311,34 @@
       <p>Cada sesión exporta su elegibilidad y los motivos de exclusión; conviene interpretar los resultados individuales con prudencia y no como diagnóstico de la relación. El detalle técnico y su estado figuran en la documentación del repositorio, en <i>docs/auditoria-integral-2026-12-13.md</i>.</p></section>
   </div>
   <div class="ms-pie"><span class="cuenta">Revisado el 13 de diciembre de 2026 · tercera auditoría</span><button type="button" class="btn-c prim" id="alEntendido">Entendido</button></div>
+</dialog>
+<dialog id="mParticipante" class="msub alc" aria-labelledby="partTitulo">
+  <form method="dialog" id="partForm" novalidate>
+  <div class="ms-cab">
+    <div><p class="cfg-eyebrow" id="partEyebrow">Modo participante</p><h2 id="partTitulo">Entregar al participante</h2></div>
+    <button type="button" class="config-close" id="partCerrar">Cerrar ×</button>
+  </div>
+  <div class="ms-cuerpo alc-cuerpo">
+    <div id="partActiva">
+      <p class="alc-intro">Este modo prepara el equipo para que lo use una persona participante: <b>oculta las pestañas Estudio, Resultados y Configuración</b> y la deja únicamente en la tarea, de modo que no vea la finalidad del estudio ni los resultados de nadie.</p>
+      <section class="alc-sec"><p class="alc-num">01 / Cuándo usarlo</p>
+        <p>Después de ajustar el procedimiento y cargar las imágenes, y justo antes de entregar el equipo. La persona participante da su consentimiento y realiza la tarea; al terminar solo ve un mensaje de agradecimiento y debe avisar a la persona investigadora.</p></section>
+      <section class="alc-sec"><p class="alc-num">02 / Cómo se sale</p>
+        <p>La persona investigadora pulsa «Salir del modo participante», en el pie de la página, e introduce la clave que defina aquí. Si la olvida, solo podrá salir recargando la página, lo que borra las sesiones de la pestaña que no se hayan descargado.</p></section>
+      <section class="alc-sec"><p class="alc-num">03 / Alcance de la protección</p>
+        <p>La clave evita accesos accidentales; no protege frente a quien conozca el navegador. Para una barrera real, supervise el equipo mientras lo usa la persona participante.</p></section>
+      <label class="cfg-lab" for="partClave">Clave de salida (mínimo 4 caracteres)</label>
+      <input id="partClave" class="cfg-inp" type="password" autocomplete="new-password" minlength="4" maxlength="64">
+    </div>
+    <div id="partSale" hidden>
+      <p class="alc-intro">Introduzca la clave definida al entregar el equipo para volver a ver las pestañas Estudio, Resultados y Configuración.</p>
+      <label class="cfg-lab" for="partClaveSal">Clave de salida</label>
+      <input id="partClaveSal" class="cfg-inp" type="password" autocomplete="current-password" maxlength="64">
+    </div>
+    <p class="alc-err" id="partError" role="alert" hidden></p>
+  </div>
+  <div class="ms-pie"><span class="cuenta" id="partCuenta">Las sesiones de esta pestaña se conservan.</span><button type="button" class="btn-c" id="partCancela">Cancelar</button><button type="submit" class="btn-c prim" id="partOk">Activar modo participante</button></div>
+  </form>
 </dialog>
 <dialog id="mSubida" class="msub" aria-labelledby="msTitulo">
   <div class="ms-cab">
