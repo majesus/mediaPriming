@@ -514,7 +514,7 @@
       let hecho = false, vivo = true;
       const fin = r => { if (hecho) return; hecho = true; vivo = false; document.removeEventListener("keydown", kd, true); $("#resp").removeEventListener("pointerdown", pd); hookRespuesta = null; res(r); };
       const kd = e => {
-        if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return; // MP4-22: mismas exclusiones que en kPrev
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true, rtTardio: rt }); return; } fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt, via: "teclado" }); }
       };
@@ -539,7 +539,7 @@
     const tm = cfg.tiempos, orient = t.tipo === "orientacion", primeMs = orient ? tm.primeOrientMs : tm.primeMs;
     const lados = s.lados, correcto = t.val === "pos" ? lados.pos : lados.neg;
     enEnsayo = true; faseActual = "preparacion";
-    let previas = 0; const kPrev = e => { if (e.isComposing) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) previas++; };
+    let previas = 0; const kPrev = e => { if (e.isComposing || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) previas++; };
     document.addEventListener("keydown", kPrev, true); kPrevGlobal = kPrev;
     let ts = await frame(), on0 = ts;
     if (tm.itiMs > 0) { faseActual = "iti"; dibuja(nodo("fij", "+")); ts = await hasta(on0 + tm.itiMs); }
