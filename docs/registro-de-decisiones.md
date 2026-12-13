@@ -72,6 +72,7 @@ Resuelto el 13/12/2026 con el CSV suplementario de Stadthagen-González et al. (
 | 32 | Suplemento de McNulty et al. (2013) obtenido y leído: escala explícita de **7 puntos**, quince pares, rango 15–105, α = .89/.91 (verificado); los 15 pares siguen sin publicarse (solo dos). Confirmados también 3 bloques, 315/300 ms, 8+8 palabras, 4 orientaciones y exclusión por ≥ 20 % de errores. El control de la aplicación de 7 puntos pasa a estar respaldado (`libre: false`). Detalle en `docs/pendientes-y-recomendaciones.md`. |
 | 33 | Los 15 pares reales del diferencial semántico (apéndice en línea aportado por el usuario) sustituyen a los provisionales; traducción literal provisional sin validar. Origen atribuido a Karney y Bradbury (1997) por un tercero: **sin verificar**. Polaridad no uniforme en el original. |
 | 34 | Referencias candidatas del origen de la escala verificadas como existentes (Karney y Bradbury 1997; Funk y Rogge 2007); la atribución del SMD a Karney y Bradbury y la versión de 6 puntos siguen sin verificar (se requiere texto completo). |
+| 35 | Origen de la escala explícita verificado con los textos completos: Karney y Bradbury (1997) usan 15 pares en 7 puntos (rango 15–105; «una versión» del SMD de Osgood et al.); Funk y Rogge (2007) les atribuyen su desarrollo y la administraron con 6 puntos (adaptación propia). Los 7 puntos de McNulty coinciden con el original. Sustituye la fila 34 en lo relativo a la atribución. |
 
 ## 6. Pruebas y despliegue
 
