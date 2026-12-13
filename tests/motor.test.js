@@ -4,7 +4,15 @@ const M = require("../assets/js/motor.js");
 
 const imagenes = cfg => Object.fromEntries(M.activas(cfg).map(c => [c.id, M.imagenesPorDefecto(c.id)]));
 
-test("la réplica por defecto produce 3 bloques de 48 ensayos", () => {
+test("preset por defecto (dos categorías activas): 3 bloques de 32 ensayos, 96 en total (MP2-33)", () => {
+  const cfg = M.crearConfig();
+  assert.equal(M.activas(cfg).length, 2);
+  const b = M.construyeSesion(cfg, imagenes(cfg), M.mulberry32(1));
+  assert.deepEqual(b.map(x => x.ensayos.length), [32, 32, 32]);
+  assert.equal(M.ensayosTotales(cfg), 96);
+});
+
+test("variante de tres categorías (no es el preset por defecto): 3 bloques de 48 ensayos", () => {
   const cfg = M.crearConfig(); cfg.categorias[1].activa = true;
   const b = M.construyeSesion(cfg, imagenes(cfg), M.mulberry32(1));
   assert.deepEqual(b.map(x => x.tipo), ["orientacion", "medida", "medida"]);
@@ -271,4 +279,14 @@ test("lista de palabras por defecto: 8 + 8 sin duplicados ni solapamiento", () =
   assert.equal(pos.length, 8);
   assert.equal(neg.length, 8);
   assert.equal(new Set([...pos, ...neg]).size, 16);
+});
+
+test("exportación: columnas de trazabilidad y CSV de interrupciones por intento (MP2-05/29)", () => {
+  const s = sesionFicticia("i", true, 100);
+  s.esquema = 2; s.versionApp = "abc12345"; s.protocoloSha256 = "p".repeat(64); s.consentimiento = { momento: "2026-01-01T00:00:00Z", sha256: "c".repeat(64) };
+  s.interrupciones = [{ ensayo: 5, bloque: 2, fase: "diana", motivo: "foco", momento: "2026-01-01T00:01:00Z", prime_visto: true }];
+  const filas = M.csvResumen([s]).trim().split("\r\n"), cab = filas[0].split(","), v = filas[1].split(",");
+  assert.equal(v[cab.indexOf("protocolo_sha256")], "p".repeat(64)); assert.equal(v[cab.indexOf("version_app")], "abc12345"); assert.equal(v[cab.indexOf("esquema")], "2");
+  const inter = M.csvInterrupciones([s]).trim().split("\r\n");
+  assert.equal(inter.length, 2); assert.match(inter[1], /diana,foco,1/);
 });
