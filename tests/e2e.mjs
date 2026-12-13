@@ -174,14 +174,18 @@ async function ciclo(nombre, opts, movil) {
   assert.equal(await page.evaluate(() => __mediaPriming.sesiones[0].recuperada), true);
   { // modo participante: oculta vistas, fuerza Tarea y exige la clave para salir
     await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
-    let respuesta = "clave-1"; page.on("dialog", d => d.accept(d.type() === "prompt" ? respuesta : undefined)); await page.click("#btnParticipante");
+    await page.click("#btnParticipante"); assert.equal(await page.locator("#mParticipante").evaluate(d => d.open), true);
+    assert.match(await page.locator("#mParticipante").textContent(), /Cuándo usarlo/);
+    await page.fill("#partClave", "abc"); await page.click("#partOk");
+    assert.equal(await page.locator("#partError").isVisible(), true, "clave corta rechazada");
+    await page.fill("#partClave", "clave-1"); await page.click("#partOk");
     await page.waitForFunction(() => document.body.classList.contains("modo-participante"));
     assert.equal(await page.locator("#tabs").isVisible(), false); assert.equal(await page.locator("#btnCfg").isVisible(), false);
     await page.evaluate(() => { location.hash = "#resultados"; }); await page.waitForTimeout(150);
     assert.equal(await page.locator("#v-resultados").isHidden(), true, "no se puede entrar a Resultados en modo participante");
-    respuesta = "mala"; await page.click("#btnSalirPart"); await page.waitForTimeout(300);
+    await page.click("#btnSalirPart"); await page.fill("#partClaveSal", "mala"); await page.click("#partOk"); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => document.body.classList.contains("modo-participante")), true, "clave incorrecta no sale");
-    respuesta = "clave-1"; await page.click("#btnSalirPart");
+    await page.fill("#partClaveSal", "clave-1"); await page.click("#partOk");
     await page.waitForFunction(() => !document.body.classList.contains("modo-participante"));
   }
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
