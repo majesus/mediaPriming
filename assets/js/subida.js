@@ -49,6 +49,31 @@
     return out;
   }
 
+
+  /* ---------- Instrucciones específicas de cada categoría ---------- */
+  const ROL = {
+    pareja: { rol: "Condición de interés (categoría principal en McNulty et al., 2013)", personas: "<b>Una sola persona</b>: la pareja del participante, como en el estudio. Sus posturas se aleatorizan entre ensayos.",
+      sexo: "Fotografías de la pareja real de cada participante. Si cada participante tiene una pareja distinta, este material debe obtenerse por participante; para probar la tarea o para un grupo con una pareja común, suba una persona.",
+      nota: "Sin esta categoría no existe índice principal: el estudio no puede replicarse." },
+    desconocidos: { rol: "Control (línea base frente a la que se interpreta el índice de la pareja)", personas: "<b>Una o varias personas</b>. En McNulty et al. (2013) se usaron «diversos individuos de control»; con varias personas, cada una se presenta con sus cuatro posturas y las apariciones se equilibran entre personas y posturas.",
+      sexo: "<b>Sexo:</b> el mismo que el de la pareja, es decir, el del sexo al que se orienta el participante (si usted es mujer y su pareja es un hombre, suba hombres; si su pareja es una mujer, suba mujeres). <b>Deben ser desconocidos</b> para el participante, de edad aproximada, atractivo, encuadre, postura, fondo e iluminación comparables a los de la pareja; solo debe variar la relación con el participante.",
+      nota: "Sin esta categoría no hay control y el índice de la pareja no puede interpretarse." },
+    yo: { rol: "Opcional, fuera del diseño de McNulty et al. (2013); desactivada por defecto", personas: "<b>Una sola persona</b>: el propio participante (fotografías suyas). Exige material individual por participante.",
+      sexo: "Mismo encuadre, fondo, iluminación y posturas que la pareja.",
+      nota: "Solo conviene activarla si el diseño propio compara la actitud automática hacia uno mismo; no es necesaria para la réplica." }
+  };
+  function guiaHtml(id, nombre) {
+    const r = ROL[id] || { rol: "Categoría adicional definida por el investigador", personas: "<b>Una o varias personas</b>, cada una con sus posturas.", sexo: "Mantenga comparabilidad con la pareja (sexo, edad aproximada, encuadre, fondo e iluminación).", nota: "Defina su papel en el diseño antes de activarla." };
+    return `<p><b>Categoría «${esc(nombre)}».</b> ${r.rol}.</p>
+      <p><b>Personas admitidas.</b> ${r.personas} Las imágenes se añaden a la persona marcada; en un ZIP, cada subcarpeta es una persona distinta.</p>
+      <p><b>Quién debe aparecer.</b> ${r.sexo}</p>
+      <p><b>Posturas.</b> Se recomiendan <b>cuatro por persona</b>: rostro frontal, rostro de perfil, cuerpo entero de pie y cuerpo entero sentado. El nombre del archivo las identifica (<i>frontal, perfil, pie, sentado</i>) y puede corregirse en la miniatura. No es obligatorio subir las cuatro.</p>
+      <p><b>Cantidad.</b> Mínimo técnico: 2 imágenes. Recomendado: 4 por persona. Cada categoría presenta 16 ensayos por bloque, de modo que con pocas imágenes el mismo estímulo se repite (16 ÷ N veces) y se memoriza; el reparto es exactamente equilibrado cuando N divide a 8 (2, 4 u 8).</p>
+      <p><b>Orden.</b> Es irrelevante: los primes se presentan en orden aleatorio.</p>
+      <p><b>Formato y normalización.</b> JPG, PNG, WebP o SVG, hasta 8 MB cada una, hasta ${MAX_IMAGENES} por categoría. Use el mismo fondo, tamaño y proporción (3:4 vertical), iluminación y luminancia media similares, expresión neutra o la misma en todas, y sin texto ni elementos que identifiquen la imagen entre categorías.</p>
+      <p><b>Elección de categorías.</b> Para una réplica fiel bastan <b>pareja + desconocidos</b>. ${r.nota}</p>`;
+  }
+
   /* ---------- Estado y vista ---------- */
   let st = null; // { cat, personas:[{nombre, imgs:[{nombre,url,postura,blob?}]}], activa:int, onUsar }
   const dlg = () => $("#mSubida");
@@ -130,9 +155,10 @@
     return g.size ? [...g].map(([nombre, imgs]) => ({ nombre, imgs })) : [{ nombre: "Persona 1", imgs: [] }];
   }
 
-  function abre({ categoria, imagenes, onUsar }) {
+  function abre({ categoria, id, imagenes, onUsar }) {
     st = { cat: categoria, personas: desdeImagenes(imagenes), activa: 0, onUsar };
     $("#msTitulo").textContent = `Subir imágenes · ${categoria}`;
+    $("#msGuiaCuerpo").innerHTML = guiaHtml(id, categoria);
     aviso(""); pinta();
     $("#msGuia").open = !(globalThis.matchMedia && matchMedia("(max-width:600px)").matches);
     const d = dlg(); d.showModal(); $("#msElegir").focus();
