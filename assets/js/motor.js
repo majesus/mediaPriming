@@ -36,11 +36,17 @@
   const PALABRAS_POS = ["éxito", "genial", "magnífico", "diversión", "contento", "excelente", "alegre", "optimismo"];
   const PALABRAS_NEG = ["infeliz", "fracaso", "pobreza", "amargura", "doloroso", "depresión", "funeral", "náusea"];
 
+  // Quince pares del «Semantic Differential Measure of Marital Satisfaction» (apéndice en línea aportado por el usuario,
+  // 2026-12-13): interesting–boring, bad–good, unpleasant–pleasant, full–empty, weak–strong, satisfied–dissatisfied,
+  // lonely–friendly, sturdy–fragile, rewarding–disappointing, discouraging–hopeful, enjoyable–miserable, tense–relaxed,
+  // stable–unstable, happy–sad, stressful–peaceful. Aquí cada par se ordena «positivo | negativo». La TRADUCCIÓN es
+  // literal y provisional: no está validada psicométricamente en español [GAP-CITA]. Escala de 7 puntos (suplemento de Science).
   const PARES_EXPLICITOS = [
-    ["buena", "mala"], ["satisfactoria", "insatisfactoria"], ["agradable", "desagradable"],
-    ["feliz", "triste"], ["positiva", "negativa"], ["valiosa", "sin valor"], ["cálida", "fría"],
-    ["estable", "inestable"], ["íntima", "distante"], ["divertida", "aburrida"], ["sana", "enfermiza"],
-    ["fuerte", "débil"], ["plena", "vacía"], ["armoniosa", "conflictiva"], ["segura", "insegura"],
+    ["interesante", "aburrido"], ["bueno", "malo"], ["agradable", "desagradable"],
+    ["lleno", "vacío"], ["fuerte", "débil"], ["satisfecho", "insatisfecho"],
+    ["amistoso", "solitario"], ["sólido", "frágil"], ["gratificante", "decepcionante"],
+    ["esperanzador", "desalentador"], ["placentero", "desdichado"], ["relajado", "tenso"],
+    ["estable", "inestable"], ["feliz", "triste"], ["apacible", "estresante"],
   ];
 
   const TEXTO_CONSENTIMIENTO =

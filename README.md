@@ -19,7 +19,7 @@ Abra `index.html` desde cualquier alojamiento estático (o `python3 -m http.serv
 | Exclusión | Errores ≥ 20 % de los ensayos; respuestas anticipadas (< 150 ms), no puntúan en el índice (configurable) |
 | Medida explícita | Diferencial semántico de 15 pares de adjetivos |
 
-El artículo de *Science* describe el prime de 300 ms, el índice y el diferencial semántico; el detalle de bloques, ensayos, palabras por bloque, orientaciones y exclusión procede de la descripción del mismo procedimiento por el mismo laboratorio (McNulty, Baker y Olson, 2014; Hicks et al., 2016). **No se publican** la lista de palabras, el intervalo prime-palabra (ISI), el intervalo entre ensayos, la ventana de respuesta, las teclas ni los 15 pares de adjetivos (salvo «bueno-malo» y «satisfecho-insatisfecho»): se ofrecen valores por defecto editables, señalados como «Libre» en la tabla de fidelidad. Las imágenes por defecto son **siluetas ilustrativas**: para replicar el estudio, suba fotografías reales desde la configuración.
+El artículo de *Science* describe el prime de 300 ms, el índice y el diferencial semántico; el detalle de bloques, ensayos, palabras por bloque, orientaciones y exclusión procede de la descripción del mismo procedimiento por el mismo laboratorio (McNulty, Baker y Olson, 2014; Hicks et al., 2016). **No se publican** la lista de palabras, el intervalo prime-palabra (ISI), el intervalo entre ensayos, la ventana de respuesta, las teclas ni, en el artículo y su suplemento, los 15 pares de adjetivos (que sí figuran en un apéndice en línea posterior; la aplicación los usa en traducción literal provisional): se ofrecen valores por defecto editables, señalados como «Libre» en la tabla de fidelidad. Las imágenes por defecto son **siluetas ilustrativas**: para replicar el estudio, suba fotografías reales desde la configuración.
 
 ## Configuración (botón «Configuración ⚙»)
 
@@ -29,7 +29,7 @@ Estructura (bloques, repeticiones, práctica, aleatorización con semilla reprod
 
 ## Limitaciones y estado de validación
 
-Es una **adaptación** de la tarea, no una réplica certificada: el diferencial semántico de 15 pares, ITI, ventana de respuesta y las imágenes de prueba (sintéticas) no proceden del estudio original ni están validados psicométricamente. Los tiempos se estiman con `requestAnimationFrame` y no se han calibrado con instrumental externo (fotodiodo). El índice individual es un contraste de latencias, no un diagnóstico. La auditoría externa (13/12/2026) y el estado de cada incidencia están en [`docs/auditoria-2026-12-13.md`](docs/auditoria-2026-12-13.md). Las decisiones, reglas de uso y pendientes están en [`docs/registro-de-decisiones.md`](docs/registro-de-decisiones.md).
+Es una **adaptación** de la tarea, no una réplica certificada: la traducción de los 15 pares, ITI, ventana de respuesta y las imágenes de prueba (sintéticas) no proceden del estudio original ni están validados psicométricamente. Los tiempos se estiman con `requestAnimationFrame` y no se han calibrado con instrumental externo (fotodiodo). El índice individual es un contraste de latencias, no un diagnóstico. La auditoría externa (13/12/2026) y el estado de cada incidencia están en [`docs/auditoria-2026-12-13.md`](docs/auditoria-2026-12-13.md). Las decisiones, reglas de uso y pendientes están en [`docs/registro-de-decisiones.md`](docs/registro-de-decisiones.md).
 
 ## Datos y exportación
 
