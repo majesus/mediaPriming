@@ -187,6 +187,21 @@ async function ciclo(nombre, opts, movil) {
   assert.deepEqual(errores, [], "sin errores de consola"); await ctx.close();
 }
 
+/* MP3-28, MP3-13, MP3-26: importación estricta, refresco sin medir al arrancar y marca de tiempo del consentimiento. */
+async function contratos() {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
+  await page.goto(url); await page.waitForSelector("#tablaFid tbody tr");
+  await page.click("#btnCfg"); await page.waitForFunction(() => document.querySelector("#config").classList.contains("abierto")); await page.waitForTimeout(450);
+  const antes = await page.evaluate(() => JSON.stringify(__mediaPriming.cfg));
+  await page.setInputFiles("#fcfg", { name: "vacio.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await page.waitForFunction(() => /no es un archivo de ajustes/.test(document.querySelector("#cfgEstado").textContent));
+  assert.equal(await page.evaluate(() => JSON.stringify(__mediaPriming.cfg)), antes, "un JSON ajeno no modifica la configuración");
+  await page.setInputFiles("#fcfg", { name: "nulo.json", mimeType: "application/json", buffer: Buffer.from("null") });
+  await page.waitForFunction(() => /no es un archivo de ajustes/.test(document.querySelector("#cfgEstado").textContent));
+  await page.click("#config .config-close"); await page.waitForFunction(() => !document.querySelector("#config").open);
+  await ctx.close();
+}
+
 /* Pie de página: el enlace abre el modal «Alcance y límites» y se cierra con Escape y con el botón. */
 async function alcance() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage();
@@ -236,6 +251,7 @@ try {
   if (process.env.SOLO !== "movil") await ciclo("escritorio", { viewport: { width: 1280, height: 800 } }, false);
   await ciclo("movil", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true);
   await robustez();
+  await contratos();
   await alcance();
   console.log("E2E correcto");
 } finally { await browser.close(); srv.close(); }

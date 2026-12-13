@@ -153,7 +153,9 @@ test("índice: +100 ms con signo correcto y sin IC con varianza nula", () => {
 function sesionFicticia(id, completa, delta, n = 8) {
   const cfg = M.crearConfig();
   const mk = (cat, d) => [...Array(n)].flatMap((_, i) => [ens("neg", 650 + d + (i % 3), { tipo: "medida", cat }), ens("pos", 650 + (i % 3), { tipo: "medida", cat })]);
-  return { id, participante: id, inicio: "2026-01-01T00:00:00Z", completa, cfg, trials: [...mk("pareja", delta), ...mk("desconocidos", 20)], lados: { pos: "izq" }, semilla: "x" };
+  const trials = [...mk("pareja", delta), ...mk("desconocidos", 20)];
+  trials.forEach(t => (t.primeMsReal = 300));
+  return { id, participante: id, inicio: "2026-01-01T00:00:00Z", completa, cfg, trials, lados: { pos: "izq" }, semilla: "x", refrescoMs: 16.7, refrescoFiable: true };
 }
 
 test("el resumen ya no exporta una puntuación z por pestaña (MP2-13) y las sesiones incompletas no son elegibles", () => {
@@ -296,4 +298,56 @@ test("un cambio de tamaño de ventana durante un ensayo vuelve inelegible la ses
   assert.match(M.resume(s).motivoNoElegible, /tamaño/);
   const f = M.csvResumen([s]).trim().split("\r\n"), cab = f[0].split(","), v = f[1].split(",");
   assert.equal(v[cab.indexOf("cambios_tamano")], "2"); assert.equal(v[cab.indexOf("pantalla_px")], "1280x800");
+});
+
+/* ---- MP3-07, MP3-15, MP3-24, MP3-41: elegibilidad estricta, cobertura por celda, exportación y fixtures ---- */
+test("MP3-15: un refresco desconocido o la ausencia de tiempos de presentación impiden la elegibilidad", () => {
+  const a = sesionFicticia("a", true, 100); a.refrescoFiable = undefined;
+  assert.equal(M.resume(a).elegible, false); assert.match(M.resume(a).motivoNoElegible, /refresco/);
+  const b = sesionFicticia("b", true, 100); b.trials.forEach(t => delete t.primeMsReal);
+  assert.equal(M.resume(b).elegible, false); assert.match(M.resume(b).motivoNoElegible, /sin tiempos de presentación/);
+  const c = sesionFicticia("c", true, 100); c.trials[0].primeMsReal = NaN;
+  assert.match(M.resume(c).motivoNoElegible, /1 ensayo\(s\) de medida sin tiempos/);
+  assert.equal(M.resume(sesionFicticia("d", true, 100)).elegible, true);
+  assert.equal(M.csvResumen([a]).trim().split("\r\n")[1].split(",")[M.csvResumen([a]).split("\r\n")[0].split(",").indexOf("refresco_fiable")], "");
+});
+
+test("MP3-07: errores concentrados en una celda impiden la elegibilidad aunque la tasa global sea baja; contraste NA", () => {
+  const s = sesionFicticia("e", true, 100, 16);
+  // 5 ensayos negativos de la categoría principal con error: quedan 11/16 = 68,75 % < 75 %
+  let k = 0; for (const t of s.trials) if (t.cat === "pareja" && t.val === "neg" && k < 5) { t.acierto = false; k++; }
+  const r = M.resume(s);
+  assert.equal(r.principal.nNeg, 11); assert.equal(r.principal.esperadosNeg, 16);
+  assert.equal(r.elegible, false); assert.match(r.motivoNoElegible, /cobertura/);
+  const filas = M.csvResumen([s]).trim().split("\r\n"), cab = filas[0].split(",");
+  assert.equal(filas[1].split(",")[cab.indexOf("contraste_principal_menos_desconocidos_ms")], "");
+});
+
+test("MP3-07: valida advierte de los protocolos que jamás alcanzarían el mínimo de ensayos por celda", () => {
+  const cfg = M.crearConfig(); cfg.estructura.bloquesMedida = 1; cfg.palabras.positivas = cfg.palabras.positivas.slice(0, 3); cfg.palabras.negativas = cfg.palabras.negativas.slice(0, 3);
+  assert.ok(M.valida(cfg, {}).avisos.some(e => /ninguna sesión podrá ser elegible/.test(e)));
+  assert.equal(M.valida(M.crearConfig(), {}).avisos.some(e => /elegible|cobertura/.test(e)), false);
+});
+
+test("MP3-24: las categorías con imágenes propias se seudonimizan en CSV y JSON; dataset_tipo distingue demo de investigación", () => {
+  const cfg = M.crearConfig(); cfg.categorias.forEach(c => (c.origen = "propio"));
+  const s = sesionFicticia("p", true, 100); s.cfg = cfg;
+  s.trials.forEach(t => (t.img = { id: "x1", nombre: "Cristina-frontal.jpg", persona: "Cristina", postura: "frontal" }));
+  const csv = M.csvEnsayos([s]), json = M.paqueteJson([s]);
+  assert.equal(/Cristina/.test(csv), false); assert.equal(/Cristina/.test(json), false);
+  assert.match(csv, /persona_1/); assert.match(csv, /investigacion_propias/);
+  const d = sesionFicticia("d", true, 100); d.trials.forEach(t => (t.img = { id: "m", nombre: "mujerA-frontal.jpg", persona: "mujerA", postura: "frontal" }));
+  assert.match(M.csvEnsayos([d]), /demo_o_prueba/); assert.match(M.csvEnsayos([d]), /mujerA-frontal\.jpg/);
+});
+
+test("MP3-41: fixtures de índice y contraste", () => {
+  const mk = (n, p) => [...Array(8)].flatMap((_, i) => [ens("neg", n + (i % 2), {}), ens("pos", p + (i % 2), {})]);
+  const dif = (n, p) => { const r = M.indice(mk(n, p), rEnsayo); return Math.round(r.indice); };
+  assert.equal(dif(800, 700), 100); assert.equal(dif(600, 700), -100);
+  const sin = M.indice([], rEnsayo); assert.ok(Number.isNaN(sin.indice));
+  const lim = { ...rEnsayo, tiempoMinMs: 150 };
+  assert.notEqual(M.clasificaEnsayo(ens("pos", 149), lim), ""); assert.equal(M.clasificaEnsayo(ens("pos", 150), lim), "");
+  assert.equal(M.celdaOk(8, 16), false); assert.equal(M.celdaOk(12, 16), true); assert.equal(M.celdaOk(7, 8), false);
+  const ex = M.puntuaExplicita({ respuestas: [{ valor: 1, invertido: true }, { valor: 1, invertido: false }] }, 7);
+  assert.equal(ex, 4);
 });

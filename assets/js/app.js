@@ -15,16 +15,17 @@
   const Almacen = (() => {
     const abre = () => new Promise((ok, mal) => { if (!globalThis.indexedDB) return mal(new Error("sin IndexedDB")); const r = indexedDB.open("mediaPriming", 1); r.onupgradeneeded = () => r.result.createObjectStore("sesiones", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
     const tx = async (modo, f) => { const db = await abre(); return new Promise((ok, mal) => { const t = db.transaction("sesiones", modo), r = f(t.objectStore("sesiones")); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); mal(t.error); }; }); };
+    let cola = Promise.resolve();
     const plano = s => structuredClone({ ...s, trials: s.trials.map(t => ({ ...t, img: t.img ? { id: t.img.id, persona: t.img.persona, postura: t.img.postura, nombre: "" } : t.img })) });
     return {
-      guarda: s => { try { return tx("readwrite", st => st.put(plano(s))).then(() => { estadoLocal.ok = true; }, () => { estadoLocal.ok = false; }); } catch { estadoLocal.ok = false; return Promise.resolve(); } },
+      guarda: s => { try { const copia = plano(s); cola = cola.then(() => tx("readwrite", st => st.put(copia))).then(() => { estadoLocal.ok = true; }, () => { estadoLocal.ok = false; }); return cola; } catch { estadoLocal.ok = false; return Promise.resolve(); } },
       lista: () => tx("readonly", st => st.getAll()).catch(() => []),
-      vacia: () => tx("readwrite", st => st.clear()).catch(() => {}),
+      vacia: () => tx("readwrite", st => st.clear()).then(() => true, () => false),
     };
   })();
   const estadoLocal = { ok: null };
   const sesiones = [];           // sesiones de esta pestaña
-  let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60, refrescoFiable = true;
+  let ejecutando = false, sinGuardar = false, refrescoMs = 1000 / 60, refrescoFiable = null, refrescoDetalle = null, consentMomento = null; // refrescoFiable: null = sin medir
 
   /* ================= Configuración: enlace con el formulario ================= */
   const get = (o, p) => p.split(".").reduce((x, k) => x[k], o);
@@ -177,6 +178,10 @@
 
   Subida.conecta();
   /* ---------- Categorías de prime ---------- */
+  /* Borrador transaccional: mientras el panel está abierto, las URL de imágenes sustituidas no se revocan hasta aplicar; al descartar se restaura la copia previa (MP3-27). */
+  let snapPropias = null, pendRevocar = [];
+  const revoca = url => { if (snapPropias) pendRevocar.push(url); else URL.revokeObjectURL(url); };
+  const firmaPropias = () => JSON.stringify(Object.keys(propias).sort().map(k => [k, propias[k].map(m => m.url)]));
   function urlsDe(c) { return c.origen === "propio" ? propias[c.id] || [] : M.imagenesPorDefecto(c.id, c.origen, c.juego); }
   const tieneDefecto = id => ["pareja", "yo", "desconocidos"].includes(id);
   function aseguraPrincipal() {
@@ -243,14 +248,14 @@
       const c = cfg.categorias[+sb.closest(".cat").dataset.i];
       Subida.abre({ categoria: c.nombre, id: c.id, imagenes: propias[c.id], onUsar: nuevas => {
         const quedan = new Set(nuevas.map(m => m.url));
-        (propias[c.id] || []).forEach(m => { if (!quedan.has(m.url)) URL.revokeObjectURL(m.url); });
+        (propias[c.id] || []).forEach(m => { if (!quedan.has(m.url)) revoca(m.url); });
         propias[c.id] = nuevas; pintaCategorias(); marcaPersonalizado(); refresca();
       } });
       return;
     }
     const b = e.target.closest("[data-cat=quitar]"); if (!b) return;
     const i = +b.closest(".cat").dataset.i, c = cfg.categorias[i];
-    (propias[c.id] || []).forEach(m => URL.revokeObjectURL(m.url)); delete propias[c.id];
+    (propias[c.id] || []).forEach(m => revoca(m.url)); delete propias[c.id];
     cfg.categorias.splice(i, 1);
     pintaCategorias(); marcaPersonalizado(); refresca();
   });
@@ -278,13 +283,16 @@
     if (!f) return;
     try {
       if (f.size > 1024 * 1024) throw new Error("grande");
-      const nueva = M.normalizaConfig(JSON.parse(await f.text()));
+      const j = JSON.parse(await f.text());
+      if (!j || typeof j !== "object" || Array.isArray(j) || j.app !== "mediaPriming" || !Array.isArray(j.categorias) || typeof j.tiempos !== "object" || !j.tiempos) throw new Error("esquema");
+      const nueva = M.normalizaConfig(j);
+      const ajustados = Object.keys(M.RANGOS).filter(k => { const [a, b] = k.split("."); return j[a] && typeof j[a][b] === "number" && j[a][b] !== nueva[a][b]; });
       nueva.preset = "personalizado";
-      Object.keys(propias).forEach(k => { propias[k].forEach(m => URL.revokeObjectURL(m.url)); delete propias[k]; }); // las imágenes de otra configuración no se reutilizan (MP2-11)
+      Object.keys(propias).forEach(k => { propias[k].forEach(m => revoca(m.url)); delete propias[k]; }); // las imágenes de otra configuración no se reutilizan (MP2-11)
       cfg = nueva;
       poblarFormulario(); refresca();
-      avisoCfg(`Ajustes cargados desde «${f.name}». Se han descartado las imágenes subidas: las categorías con imágenes propias requieren volver a subirlas y verificarlas.`);
-    } catch { avisoCfg(`No se pudo leer «${f.name}» como archivo de ajustes de mediaPriming.`, true); }
+      avisoCfg(`Ajustes cargados desde «${f.name}». Se han descartado las imágenes subidas: las categorías con imágenes propias requieren volver a subirlas y verificarlas.${ajustados.length ? ` Se ajustaron al rango o paso permitido: ${ajustados.join(", ")}; revíselos.` : ""}`);
+    } catch { avisoCfg(`«${f.name}» no es un archivo de ajustes de mediaPriming (se exige el campo app = mediaPriming, categorías y tiempos); no se cargó nada.`, true); }
   });
 
   /* ================= Resumen derivado ================= */
@@ -353,12 +361,12 @@
       [!v.errores.length, v.errores.length ? `Protocolo: ${v.errores.length} error(es) de configuración. ${esc(v.errores[0])}` : "Protocolo: válido."],
       [!sint, sint ? "Estímulos: hay categorías con imágenes sintéticas (demostración); para pareja real suba las fotografías de cada participante." : "Estímulos: imágenes propias cargadas."],
       [$("#consent").checked, $("#consent").checked ? "Consentimiento: confirmado." : "Consentimiento: pendiente de confirmar."],
-      [refrescoFiable !== false, refrescoFiable !== false ? "Pantalla: refresco medido en la última calibración." : "Pantalla: no se pudo medir el refresco; la sesión no será elegible."],
+      [refrescoFiable === true, refrescoFiable === true ? "Pantalla: refresco medido y estable en la última calibración." : refrescoFiable === false ? "Pantalla: refresco inestable o no medible; la sesión no será elegible." : "Pantalla: refresco aún sin medir (se mide al comenzar; hasta entonces no consta como verificado)."],
       [estadoLocal.ok !== false && !!globalThis.indexedDB, globalThis.indexedDB ? "Copia local: se guarda tras cada ensayo en este navegador (no sustituye a descargar los datos)." : "Copia local: no disponible en este navegador; descargue los datos al terminar."],
     ];
     $("#ayudaIniciar").innerHTML = `<b>${v.errores.length || !$("#consent").checked ? "Faltan pasos para comenzar." : "Puede comenzar. Esto es una adaptación no certificada."}</b><br>` + items.map(([ok, t]) => `${ok ? "✓" : "!"} ${t}`).join("<br>");
   }
-  $("#consent").addEventListener("change", actualizaBoton);
+  $("#consent").addEventListener("change", () => { consentMomento = $("#consent").checked ? new Date().toISOString() : null; actualizaBoton(); });
   $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
 
   /* ================= Navegación ================= */
@@ -380,7 +388,7 @@
   let cerrandoCfg = false, borrador = null, aplicado = false;
   function abreCfg() {
     if (ejecutando || dlg.open || modoPart) return;
-    borrador = M.clone(cfg); aplicado = false;
+    borrador = M.clone(cfg); aplicado = false; snapPropias = Object.fromEntries(Object.entries(propias).map(([k, v]) => [k, [...v]])); pendRevocar = [];
     notaCfg = null; refresca();
     dlg.showModal(); $(".cfg-body", dlg).scrollTop = 0;
     btnCfg.setAttribute("aria-expanded", "true");
@@ -390,10 +398,14 @@
   function cierraCfg() {
     if (!dlg.open || cerrandoCfg) return;
     cerrandoCfg = true; dlg.classList.remove("abierto");
-    if (!aplicado && borrador && JSON.stringify(cfg) !== JSON.stringify(borrador)) { // cerrar sin aplicar descarta el borrador (MP2-37)
-      cfg = borrador; poblarFormulario(); notaCfg = { txt: "Se descartaron los cambios de ajustes que no se aplicaron." }; refresca();
-    }
-    borrador = null;
+    const cambioFotos = snapPropias && JSON.stringify(Object.keys(snapPropias).sort().map(k => [k, snapPropias[k].map(m => m.url)])) !== firmaPropias();
+    if (!aplicado && borrador && (JSON.stringify(cfg) !== JSON.stringify(borrador) || cambioFotos)) { // cerrar sin aplicar descarta el borrador, también las fotografías (MP2-37, MP3-27)
+      const vuelven = new Set(Object.values(snapPropias).flat().map(m => m.url));
+      Object.values(propias).flat().forEach(m => { if (!vuelven.has(m.url)) URL.revokeObjectURL(m.url); });
+      Object.keys(propias).forEach(k => delete propias[k]); Object.assign(propias, snapPropias);
+      cfg = borrador; poblarFormulario(); pintaCategorias(); notaCfg = { txt: "Se descartaron los cambios de ajustes y de imágenes que no se aplicaron." }; refresca();
+    } else if (aplicado) pendRevocar.forEach(u => URL.revokeObjectURL(u));
+    borrador = null; snapPropias = null; pendRevocar = [];
     const fin = () => { dlg.close(); cerrandoCfg = false; btnCfg.setAttribute("aria-expanded", "false"); btnCfg.focus({ preventScroll: true }); };
     reduce.matches ? fin() : setTimeout(fin, 350);
   }
@@ -409,6 +421,7 @@
   async function activaModoParticipante() {
     if (ejecutando) return;
     const c = (prompt("Defina una clave de al menos 4 caracteres para salir del modo participante. Guárdela: sin ella solo podrá salir recargando la página.") || "").trim();
+    if (!(globalThis.crypto && crypto.subtle)) { avisoCfg("No se activó el modo participante: este contexto no dispone de WebCrypto (use HTTPS o localhost).", true); return; }
     if (c.length < 4) { avisoCfg("No se activó el modo participante: la clave debe tener al menos 4 caracteres.", true); return; }
     claveParticipante = await sha256(c); modoPart = true; document.body.classList.add("modo-participante");
     if (dlg.open) cierraCfg(); location.hash = "#tarea"; ir();
@@ -433,13 +446,21 @@
   let abortarFase = false, faseActual = "";
   async function hasta(t) { let ts; do { ts = await frame(); if (abortarFase) throw ABORTA; } while (ts < t - refrescoMs / 2); return ts; }
 
-  async function mideRefresco() {
-    const d = []; let a = await frame();
-    for (let i = 0; i < 45; i++) { const b = await frame(); d.push(b - a); a = b; }
-    d.sort((x, y) => x - y);
-    const med = d[Math.floor(d.length / 2)];
-    refrescoFiable = med > 4 && med < 50;
-    return refrescoFiable ? med : 1000 / 60;
+  /* Calibración serializada: mediana plausible y estabilidad (como máximo un 5 % de intervalos > 1,5 × la mediana). Criterio de ingeniería; no sustituye la medida con fotodiodo. */
+  let calibrando = null;
+  function mideRefresco() {
+    if (calibrando) return calibrando;
+    calibrando = (async () => {
+      refrescoFiable = null;
+      const d = []; let a = await frame();
+      for (let i = 0; i < 90; i++) { const b = await frame(); d.push(b - a); a = b; }
+      d.sort((x, y) => x - y);
+      const med = d[Math.floor(d.length / 2)], perdidos = d.filter(x => x > 1.5 * med).length;
+      refrescoDetalle = { medianaMs: med, p95Ms: d[Math.floor(0.95 * (d.length - 1))], maxMs: d[d.length - 1], intervalos: d.length, perdidosPct: (100 * perdidos) / d.length };
+      refrescoFiable = med > 4 && med < 50 && refrescoDetalle.perdidosPct <= 5;
+      return med > 4 && med < 50 ? med : 1000 / 60;
+    })().finally(() => { calibrando = null; });
+    return calibrando;
   }
 
   const lienzo = $("#lienzo"), esc_ = $("#escenario");
@@ -495,12 +516,12 @@
       const kd = e => {
         if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true }); return; } fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt, via: "teclado" }); }
+        if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true, rtTardio: rt }); return; } fin({ lado: k === cfg.respuesta.teclaIzq ? "izq" : "der", rt, via: "teclado" }); }
       };
       const pd = e => {
         if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
         const b = e.target.closest("[data-lado]");
-        if (b) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true }); return; } fin({ lado: b.dataset.lado, rt, via: e.pointerType === "touch" ? "tactil" : e.pointerType === "pen" ? "lapiz" : "raton" }); }
+        if (b) { e.preventDefault(); const rt = e.timeStamp - onset; if (ventana > 0 && rt > ventana) { fin({ agotado: true, tardio: true, rtTardio: rt }); return; } fin({ lado: b.dataset.lado, rt, via: e.pointerType === "touch" ? "tactil" : e.pointerType === "pen" ? "lapiz" : "raton" }); }
       };
       document.addEventListener("keydown", kd, true); $("#resp").addEventListener("pointerdown", pd);
       hookRespuesta = () => fin({ interrumpido: true });
@@ -508,14 +529,18 @@
     });
   }
 
+  let kPrevGlobal = null;
   async function ensayo(t, s, n) {
     try { return await ensayo_(t, s, n); }
     catch (e) { enEnsayo = false; hookRespuesta = null; if (e === ABORTA) return { interrumpido: true, fase: faseActual }; throw e; }
+    finally { if (kPrevGlobal) { document.removeEventListener("keydown", kPrevGlobal, true); kPrevGlobal = null; } }
   }
   async function ensayo_(t, s, n) {
     const tm = cfg.tiempos, orient = t.tipo === "orientacion", primeMs = orient ? tm.primeOrientMs : tm.primeMs;
     const lados = s.lados, correcto = t.val === "pos" ? lados.pos : lados.neg;
     enEnsayo = true; faseActual = "preparacion";
+    let previas = 0; const kPrev = e => { if (e.isComposing) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === cfg.respuesta.teclaIzq || k === cfg.respuesta.teclaDer) previas++; };
+    document.addEventListener("keydown", kPrev, true); kPrevGlobal = kPrev;
     let ts = await frame(), on0 = ts;
     if (tm.itiMs > 0) { faseActual = "iti"; dibuja(nodo("fij", "+")); ts = await hasta(on0 + tm.itiMs); }
     // prime
@@ -527,15 +552,16 @@
     if (tm.isiMs > 0) { faseActual = "isi"; dibuja(nodo("")); const o = ts; ts = await hasta(o + tm.isiMs); isiReal = ts - o; }
     // palabra diana
     faseActual = "diana"; dibuja(nodo("pal", t.palabra)); const onT = ts;
+    document.removeEventListener("keydown", kPrev, true);
     const r = await esperaRespuesta(onT, tm.ventanaMs, lados);
     enEnsayo = false;
     const reg = {
       tipo: t.tipo, cat: t.cat, img: t.img, palabra: t.palabra, val: t.val, n, ladoCorrecto: correcto,
-      primeMsSolicitado: primeMs, primeMsReal: primeReal, mascaraMsReal: masReal, isiMsReal: isiReal, soaMsReal: primeReal + masReal + isiReal,
+      pulsacionesPrevias: previas, primeMsSolicitado: primeMs, primeMsReal: primeReal, mascaraMsReal: masReal, isiMsReal: isiReal, soaMsReal: primeReal + masReal + isiReal,
     };
     if (r.interrumpido) return { interrumpido: true, fase: faseActual };
     Object.assign(reg, r.agotado
-      ? { respondido: false, agotado: true, acierto: false, rt: NaN, ladoRespondido: "", via: "" }
+      ? { respondido: false, agotado: true, acierto: false, rt: NaN, ladoRespondido: "", via: "", tardio: !!r.tardio, rtTardio: r.rtTardio }
       : { respondido: true, agotado: false, acierto: r.lado === correcto, rt: r.rt, ladoRespondido: r.lado, via: r.via });
     // retroalimentación y limpieza
     if (cfg.respuesta.retroalimentacion && !reg.acierto) { dibuja(nodo("err", r.agotado ? "Demasiado lento" : "Error")); await hasta(performance.now() + 450); }
@@ -553,7 +579,7 @@
   async function ejecutaSesion() {
     try { await ejecutaSesion_(); }
     catch (e) { // error previo al bloque protegido (construcción de la sesión): se restablece el estado y se informa
-      console.error(e); ejecutando = false; enEnsayo = false; document.body.classList.remove("en-tarea"); esc_.hidden = true; actualizaBoton();
+      console.error(e); ejecutando = false; enEnsayo = false; document.body.classList.remove("en-tarea"); $("#app").inert = false; esc_.hidden = true; actualizaBoton();
       avisoCfg(`No se pudo iniciar la sesión: ${e && e.message ? e.message : "error inesperado"}.`, true);
     }
   }
@@ -562,7 +588,7 @@
   const versionApp = () => { const m = ((document.querySelector("script[src*='app.js']") || {}).src || "").match(/[?&]v=([\w.-]+)/); return m ? m[1] : "dev"; };
   async function ejecutaSesion_() {
     const v = M.valida(cfg, propias); if (v.errores.length || ejecutando || !$("#consent").checked) return;
-    ejecutando = true; document.body.classList.add("en-tarea"); $("#btnIniciar").disabled = true;
+    ejecutando = true; document.body.classList.add("en-tarea"); $("#app").inert = true; $("#btnIniciar").disabled = true;
     const cfgSnap = congela(M.clone(cfg)), cfgVivo = cfg;
     cfg = cfgSnap; // durante la sesión todo el motor lee el protocolo congelado; cualquier cambio de ajustes queda ignorado (MP2-09)
     const semilla = cfgSnap.estructura.semilla.trim() || String(Math.floor(Math.random() * 2 ** 31));
@@ -574,13 +600,16 @@
     const s = {
       id: "S-" + ((globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36).toUpperCase() + "-" + idAleatorio(12)), participante: ($("#pId").value.trim() || "sin-id").slice(0, 40),
       inicio: new Date().toISOString(), cfg: cfgSnap, semilla, lados, trials: [], explicita: null, completa: false,
-      refrescoMs, tactil: esTactil(), agente: navigator.userAgent, consentimiento: { momento: new Date().toISOString(), version: M.hashSemilla(cfgSnap.estudio.consentimiento), sha256: await sha256(cfgSnap.estudio.consentimiento) },
+      refrescoMs, tactil: esTactil(), agente: navigator.userAgent, consentimiento: { momento: consentMomento || new Date().toISOString(), version: M.hashSemilla(cfgSnap.estudio.consentimiento), sha256: await sha256(cfgSnap.estudio.consentimiento) },
       protocoloSha256: await sha256(JSON.stringify(cfgSnap)), versionApp: versionApp(), esquema: 2,
     };
     esc_.hidden = false; esc_.classList.remove("sin-cursor");
     try { if (esc_.requestFullscreen && !document.fullscreenElement) esc_.requestFullscreen().catch(() => {}); } catch { /* el navegador puede rechazarlo; se registra el estado real */ }
     const onResize = () => { if (enEnsayo) s.cambiosTamano = (s.cambiosTamano || 0) + 1; };
     addEventListener("resize", onResize);
+    let estuvoPantallaCompleta = false;
+    const onFs = () => { if (document.fullscreenElement) { estuvoPantallaCompleta = true; return; } if (estuvoPantallaCompleta && ejecutando && enEnsayo) { perdioFoco = true; abortarFase = true; hookRespuesta && hookRespuesta(); } };
+    document.addEventListener("fullscreenchange", onFs);
     $("#resp").hidden = true; configuraBotones(lados);
     let cancelaPrep = false;
     const salir = () => {
@@ -602,7 +631,7 @@
       lienzo.innerHTML = `<div class="msg"><h2>Preparando…</h2><p>Cargando las imágenes y calibrando la pantalla.</p></div>`;
       await precarga(imagenes);
       if (cancelaPrep) throw FIN;
-      s.refrescoMs = refrescoMs = await mideRefresco(); s.refrescoFiable = refrescoFiable;
+      s.refrescoMs = refrescoMs = await mideRefresco(); s.refrescoFiable = refrescoFiable === true; s.refrescoDetalle = refrescoDetalle;
       hechoPrep = true; if (cancelaPrep) throw FIN;
       s.pantalla = { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, completa: !!document.fullscreenElement, orientacion: (screen.orientation || {}).type || "" };
       refresca();
@@ -644,6 +673,7 @@
             esc_.classList.remove("sin-cursor"); $("#resp").hidden = true;
             const motivo = interrumpir; interrumpir = null;
             (s.interrupciones = s.interrupciones || []).push({ ensayo: global + 1, bloque: bi + 1, fase: reg.fase || "", motivo, momento: new Date().toISOString(), prime_visto: ["prime", "mascara", "isi", "diana"].includes(reg.fase) });
+            Almacen.guarda(s);
             const sal = await pantalla(motivo === "foco"
               ? { titulo: "Tarea en pausa", html: "<p>La pestaña dejó de estar activa. El ensayo en curso se repetirá.</p>", botones: [{ t: "Continuar", v: false, p: true }, { t: "Salir de la sesión", v: true }] }
               : { titulo: "¿Salir de la sesión?", html: "<p>Se conservarán los ensayos ya registrados, marcando la sesión como incompleta.</p>", botones: [{ t: "Seguir", v: false, p: true }, { t: "Salir", v: true }] });
@@ -665,25 +695,27 @@
       }
     }
     finally {
-      cfg = cfgVivo; removeEventListener("resize", onResize);
+      cfg = cfgVivo; removeEventListener("resize", onResize); document.removeEventListener("fullscreenchange", onFs);
       try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* sin efecto */ }
       document.removeEventListener("visibilitychange", vis); removeEventListener("blur", blurF); document.removeEventListener("keydown", kEsc);
       s.fin = new Date().toISOString(); s.vias = [...new Set(s.trials.map(t => t.via).filter(Boolean))];
       if (s.trials.length) { sesiones.push(s); sinGuardar = true; Almacen.guarda(s); }
-      esc_.hidden = true; document.body.classList.remove("en-tarea"); lienzo.replaceChildren();
+      esc_.hidden = true; document.body.classList.remove("en-tarea"); $("#app").inert = false; lienzo.replaceChildren();
       ejecutando = false; actualizaBoton();
       $("#pId").value = "P-" + idAleatorio(6); $("#consent").checked = false; actualizaBoton();
     }
     if (s.trials.length) {
       const verRes = cfgSnap.estudio.mostrarResultados && !modoPart;
       location.hash = verRes ? "#resultados" : "#tarea";
-      if (!verRes) { await pantallaGracias(); }
+      if (!verRes) { await pantallaGracias(!!s.completa); }
       ir();
     }
   }
 
-  async function pantallaGracias() {
-    $("#avisosCfg").innerHTML = `<p>Sesión registrada. Gracias por participar. ${modoPart ? "Avise a la persona investigadora." : "La persona investigadora puede descargar los datos desde la pestaña «Resultados»."}</p>`;
+  async function pantallaGracias(completa = true) {
+    $("#avisosCfg").innerHTML = completa
+      ? `<p>Su participación ha terminado. Gracias. ${modoPart ? "Avise a la persona investigadora." : "La persona investigadora puede descargar los datos desde la pestaña «Resultados»."}</p>`
+      : `<p>La sesión se interrumpió antes de terminar y queda registrada como incompleta. Avise a la persona investigadora${modoPart ? "" : "; puede revisarla en la pestaña «Resultados»"}.</p>`;
   }
 
   /* ---------- Medida explícita ---------- */
@@ -736,9 +768,9 @@
 
   function indicador(i, sig) {
     if (!i || !Number.isFinite(i.indice)) return "";
-    const lim = Math.max(60, Math.ceil((Math.abs(i.indice) + (i.ic95 || 0)) * 1.25 / 20) * 20), W = 420, x = v => 24 + (W - 48) * ((v + lim) / (2 * lim));
-    const lo = i.indice - (i.ic95 || 0), hi = i.indice + (i.ic95 || 0);
-    return `<svg viewBox="0 0 ${W} 108" role="img" aria-label="Índice ${signo(i.indice)} ms con intervalo de confianza del 95 % de ${signo(lo)} a ${signo(hi)} ms">
+    const ic = Number.isFinite(i.ic95) ? i.ic95 : 0, lim = Math.max(60, Math.ceil((Math.abs(i.indice) + ic) * 1.25 / 20) * 20), W = 420, x = v => 24 + (W - 48) * ((v + lim) / (2 * lim));
+    const lo = i.indice - ic, hi = i.indice + ic;
+    return `<svg viewBox="0 0 ${W} 108" role="img" aria-label="${Number.isFinite(i.ic95) ? `Índice ${signo(i.indice)} ms con intervalo aproximado del 95 % de ${signo(lo)} a ${signo(hi)} ms` : `Índice ${signo(i.indice)} ms; intervalo no calculable`}">
       <rect x="${x(-lim)}" y="40" width="${x(0) - x(-lim)}" height="16" fill="#ffffff" fill-opacity=".08"/><rect x="${x(0)}" y="40" width="${x(lim) - x(0)}" height="16" fill="#C8102E" fill-opacity=".28"/>
       <line x1="${x(0)}" x2="${x(0)}" y1="30" y2="66" stroke="#F5F0E8" stroke-width="2"/>
       ${Number.isFinite(i.ic95) ? `<line x1="${x(Math.max(-lim, lo))}" x2="${x(Math.min(lim, hi))}" y1="48" y2="48" stroke="#F5F0E8" stroke-width="3"/><line x1="${x(Math.max(-lim, lo))}" x2="${x(Math.max(-lim, lo))}" y1="40" y2="56" stroke="#F5F0E8" stroke-width="2"/><line x1="${x(Math.min(lim, hi))}" x2="${x(Math.min(lim, hi))}" y1="40" y2="56" stroke="#F5F0E8" stroke-width="2"/>` : ""}
@@ -823,7 +855,7 @@
     const sinTexto = { pos: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>mayor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones (atención, familiaridad, velocidad de respuesta).`,
       neg: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>menor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones.`,
       nulo: `Tras ver «${esc(nombreMin)}», los tiempos medios de respuesta a palabras negativas (${fmt(d?.trNeg)} ms) y positivas (${fmt(d?.trPos)} ms) no se distinguen con claridad. No equivale a «indiferencia» ni a «ausencia de actitud»: con pocos ensayos un resultado individual es muy ruidoso.`,
-      nd: "No hay suficientes ensayos válidos para calcular el índice de la categoría principal." }[sig];
+      nd: r.elegible || !Number.isFinite(d && d.indice) ? "No hay suficientes ensayos válidos para calcular el índice de la categoría principal." : `La sesión no es elegible para el análisis (${esc(r.motivoNoElegible)}). Tras ver «${esc(nombreMin)}», la diferencia observada de latencias fue ${signo(d.indice)} ms; se muestra solo como descripción de esta sesión.` }[sig];
     const lo = d && Number.isFinite(d.ic95) ? d.indice - d.ic95 : NaN, hi = d && Number.isFinite(d.ic95) ? d.indice + d.ic95 : NaN;
     const dentro = r.temporizacion.dentroDeUnFotograma, tact = s.vias ? s.vias.some(v => v !== "teclado") : s.tactil;
     const checks = [
@@ -853,17 +885,17 @@
     ${!r.elegible ? `<div class="aviso-res"><b>Sesión no elegible para el análisis.</b> Motivo: ${esc(r.motivoNoElegible)}. El índice mostrado es solo descriptivo y no debe incluirse en la muestra.</div>` : ""}
     ${r.excluido ? `<div class="aviso-res"><b>Sesión que se excluiría del análisis.</b> Hubo un ${fmt(r.tasaErrores, 1)} % de errores (umbral ${umbral} %). Revise la calidad de los datos antes de interpretar el índice.</div>` : ""}
     <div class="panel"><div class="panelhead"><h2>01 / En palabras sencillas</h2></div><p class="lectura">${sinTexto}</p>
-      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (solo ensayos acertados). Un número mayor significa que las palabras negativas se respondieron comparativamente más despacio.</p></div>
+      <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (${c.respuesta.soloAciertos ? "solo ensayos acertados" : "incluye ensayos con error: no es la regla de referencia"}). Un número mayor significa que las palabras negativas se respondieron comparativamente más despacio.</p></div>
 
     <div class="tarjetas">
-      <article class="tarjeta"><span class="n">01</span><h3>Qué se ha medido</h3><p>Cada imagen se muestra solo ${c.tiempos.primeMs} ms: lo justo para activar, sin que usted lo decida, la evaluación que guarda de esa persona. Si es positiva, ayuda a clasificar palabras positivas y entorpece las negativas; si es negativa, ocurre lo contrario.</p></article>
+      <article class="tarjeta"><span class="n">01</span><h3>Qué se ha medido</h3><p>Cada imagen se muestra solo ${c.tiempos.primeMs} ms. En el paradigma, una evaluación positiva de la persona fotografiada facilitaría clasificar palabras positivas y entorpecería las negativas, y una negativa produciría lo contrario; la diferencia de latencias es un indicador indirecto y puede reflejar también otros procesos.</p></article>
       <article class="tarjeta"><span class="n">02</span><h3>Qué dice el estudio</h3><p>McNulty et al. (2013) siguieron a 135 parejas recién casadas durante 4 años. La actitud automática hacia la pareja no se relacionó con la explícita (r = 0,00) y predijo los cambios en la satisfacción matrimonial (r = 0,13); la explícita no.</p></article>
       <article class="tarjeta"><span class="n">03</span><h3>Qué no significa</h3><p>No es un diagnóstico ni una medida de «cuánto quiere» a alguien. Un índice individual es ruidoso y solo cobra sentido al compararlo con el de una muestra: por eso el estudio estandarizó los índices sobre todas las parejas.</p></article>
     </div>
 
     <div class="layout res">
       <figure class="panel chartcard"><div class="panelhead"><h2>02 / Tiempo de reacción por imagen y palabra</h2><span class="badge">${r.nEnsayos} ensayos</span></div>${graficaTR(filas, cw)}<figcaption class="hint">Cada fila compara cuánto tardó en responder a palabras negativas y positivas tras ese tipo de imagen. Cuanto más separados están los puntos, mayor es el efecto. ★ = principal del índice.</figcaption></figure>
-      <figure class="panel chartcard"><div class="panelhead"><h2>03 / Índice por categoría</h2><span class="badge">IC 95 %</span></div>${graficaIndices(filas, cw)}<figcaption class="hint">Barra = índice (negativas − positivas); la línea negra es su intervalo de confianza al 95 %. Si cruza el 0, el efecto no se distingue de cero. «Asteriscos» es la línea base sin imagen: debería estar cerca de 0.</figcaption></figure>
+      <figure class="panel chartcard"><div class="panelhead"><h2>03 / Índice por categoría</h2><span class="badge">IC 95 %</span></div>${graficaIndices(filas, cw)}<figcaption class="hint">Barra = índice (negativas − positivas); la línea negra es su intervalo de confianza al 95 %. Si cruza el 0, el efecto no se distingue de cero. «Asteriscos» es la línea base sin imagen; no hay garantía de que sea 0, porque las palabras difieren en velocidad de clasificación.</figcaption></figure>
     </div>
     <figure class="panel chartcard"><div class="panelhead"><h2>04 / Ensayo a ensayo</h2><span class="badge">calidad del registro</span></div>${graficaEnsayos(s, cwFull)}<figcaption class="hint">Cada punto es un ensayo. Sirve para detectar cansancio (los tiempos suben), distracciones (puntos muy altos) o rachas de errores.</figcaption></figure>
 
@@ -884,7 +916,7 @@
 
     ${exp !== null ? `<div class="panel"><div class="panelhead"><h2>07 / Lo que declara: medida explícita</h2><span class="badge">${esc(s.explicita.objeto)}</span></div>
       <div class="escala-exp" role="img" aria-label="Valoración explícita media de ${fmt(exp, 2)} sobre ${pts}"><i style="left:${expPct}%"></i><span>1 · muy negativa</span><span>${pts} · muy positiva</span></div>
-      <p class="lectura"><b>${fmt(exp, 2)}</b> sobre ${pts}. Compare esta valoración consciente con el índice automático: en el estudio de McNulty no se relacionaban (r = 0,00), porque la actitud explícita está sujeta a la motivación de ver la relación en positivo; la automática, mucho menos.</p></div>` : ""}
+      <p class="lectura"><b>${fmt(exp, 2)}</b> sobre ${pts}. Compare esta valoración consciente con el índice automático: en el estudio de McNulty no se relacionaban (r = 0,00), y los autores lo interpretan en términos de motivación y deseabilidad; no es la única explicación posible, ya que son medidas distintas con error de medición.</p></div>` : ""}
 
     <div class="panel d siguientes"><div class="panelhead"><h2>${exp !== null ? "08" : "07"} / Siguiente paso</h2></div>
       <ol>
@@ -907,7 +939,10 @@
   });
   $("#borra").addEventListener("click", () => {
     if (!confirm("¿Borrar todas las sesiones de esta pestaña? Descargue antes los datos si los necesita.")) return;
-    sesiones.length = 0; sinGuardar = false; Almacen.vacia(); pintaResultados();
+    Almacen.vacia().then(ok => {
+      if (!ok) { alert("No se pudo vaciar la copia local de este navegador. Las sesiones se conservan en esta pestaña; descargue los datos y reintente."); return; }
+      sesiones.length = 0; sinGuardar = false; pintaResultados();
+    });
   });
   window.addEventListener("beforeunload", e => { if (sinGuardar) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -916,7 +951,7 @@
   Almacen.lista().then(rec => {
     const nuevas = rec.filter(r => r && r.id && r.trials && !sesiones.some(x => x.id === r.id));
     if (!nuevas.length) return;
-    nuevas.forEach(r => { r.recuperada = true; r.completa = !!r.completa; sesiones.push(r); });
+    nuevas.forEach(r => { r.recuperada = true; r.completa = !!r.completa; r.vias = [...new Set(r.trials.map(t => t.via).filter(Boolean))]; sesiones.push(r); });
     sinGuardar = true; pintaResultados();
     avisoCfg(`Se recuperaron ${nuevas.length} sesión(es) de una ejecución anterior desde la copia local de este navegador (las interrumpidas figuran como incompletas). Descargue el paquete .json o los CSV y use «Borrar datos» cuando los haya conciliado.`);
   });
