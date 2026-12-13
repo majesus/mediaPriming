@@ -13,16 +13,23 @@
 
   const clone = o => JSON.parse(JSON.stringify(o));
 
+  /* Personas de las imágenes de prueba (generadas con IA). «propias» es el archivo personal del investigador, conservado aparte. */
+  const PERSONAS = Object.freeze({
+    mujerA: { nombre: "Mujer A", dir: "ia" }, hombreA: { nombre: "Hombre A", dir: "ia" },
+    mujerB: { nombre: "Mujer B", dir: "ia" }, hombreB: { nombre: "Hombre B", dir: "ia" },
+    mujerP: { nombre: "Mujer, archivo del investigador", dir: "propias" }, hombreP: { nombre: "Hombre, archivo del investigador", dir: "propias" },
+  });
+  const LEGADO = { mujer: "mujerP", hombre: "hombreP", mujer2: "mujerB", hombre2: "hombreB", desconocidos: "mujerB" };
+
   function imagenesPorDefecto(id, origen, juego) {
     if (origen === "ia") {
-      const J = { mujer: "Mujer 1", hombre: "Hombre 1", mujer2: "Mujer 2", hombre2: "Hombre 2" };
-      const personas = juego === "desconocidos" ? ["mujer2", "hombre2"] : [J[juego] ? juego : "mujer"];
-      return personas.flatMap(p => ORIENTACIONES.map(o => ({
-        id: `${id}-${p}-${o.id}`, nombre: `${o.nombre} (${J[p]}, IA)`, url: `assets/primes/ia/${p}-${o.id}.jpg`, defecto: true,
-      })));
+      const p = PERSONAS[juego] ? juego : "mujerA";
+      return ORIENTACIONES.map(o => ({
+        id: `${id}-${p}-${o.id}`, persona: p, postura: o.id, nombre: `${o.nombre} (${PERSONAS[p].nombre})`, url: `assets/primes/${PERSONAS[p].dir}/${p}-${o.id}.jpg`, defecto: true,
+      }));
     }
     return ORIENTACIONES.map(o => ({
-      id: `${id}-${o.id}`, nombre: o.nombre, url: `assets/primes/${id}-${o.id}.svg`, defecto: true,
+      id: `${id}-${o.id}`, persona: id, postura: o.id, nombre: o.nombre, url: `assets/primes/${id}-${o.id}.svg`, defecto: true,
     }));
   }
 
@@ -56,9 +63,9 @@
     },
     palabras: { positivas: PALABRAS_POS, negativas: PALABRAS_NEG },
     categorias: [
-      { id: "pareja", nombre: "Pareja", principal: true, activa: true, origen: "ia", juego: "mujer" },
-      { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "ia", juego: "hombre" },
-      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "desconocidos" },
+      { id: "pareja", nombre: "Pareja", principal: true, activa: true, origen: "ia", juego: "mujerA" },
+      { id: "yo", nombre: "Uno mismo", principal: false, activa: false, origen: "ia", juego: "hombreA" },
+      { id: "desconocidos", nombre: "Desconocidos atractivos de sexo opuesto", principal: false, activa: true, origen: "ia", juego: "mujerB" },
     ],
     explicita: { activa: true, objeto: "su matrimonio", puntos: 7, aleatorizarPolaridad: true, pares: PARES_EXPLICITOS },
   });
@@ -133,7 +140,7 @@
     cfg.categorias = (cfg.categorias || []).slice(0, 6).map((c, i) => ({
       id: String(c.id || `cat${i + 1}`).replace(/[^\w-]/g, "").slice(0, 24) || `cat${i + 1}`,
       nombre: String(c.nombre || `Categoría ${i + 1}`).slice(0, 60),
-      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: ["mujer", "hombre", "mujer2", "hombre2", "desconocidos"].includes(c.juego) ? c.juego : "mujer",
+      principal: !!(c.principal ?? c.diana), activa: c.activa !== false, origen: ["propio", "ia"].includes(c.origen) ? c.origen : "defecto", juego: PERSONAS[LEGADO[c.juego] || c.juego] ? (LEGADO[c.juego] || c.juego) : "mujerA",
     }));
     if (cfg.categorias.length && !cfg.categorias.some(c => c.principal)) cfg.categorias[0].principal = true;
     return cfg;
@@ -196,6 +203,11 @@
     if (!cats.some(c => c.principal)) errores.push("Elija una categoría principal entre las categorías activas.");
     for (const c of cats) if (c.origen === "propio" && !(imagenesPropias[c.id] || []).length)
       errores.push(`La categoría «${c.nombre}» usa imágenes propias, pero no se ha subido ninguna.`);
+    for (const c of cats) if (c.origen === "propio") {
+      const n = (imagenesPropias[c.id] || []).length;
+      if (n === 1) avisos.push(`La categoría «${c.nombre}» tiene una sola imagen: el mismo estímulo se repetirá en todos sus ensayos.`);
+      else if (n > 1 && n < 4) avisos.push(`La categoría «${c.nombre}» tiene solo ${n} imágenes; se recomiendan al menos cuatro (las cuatro posturas de McNulty) para limitar la repetición.`);
+    }
     if (!cfg.palabras.positivas.length || !cfg.palabras.negativas.length) errores.push("Se necesita al menos una palabra positiva y una negativa.");
     else if (cfg.palabras.positivas.length !== cfg.palabras.negativas.length) avisos.push("Las listas de palabras positivas y negativas tienen distinta longitud; se pierde el equilibrio entre valencias.");
     const dup = new Set(), todas = [...cfg.palabras.positivas, ...cfg.palabras.negativas].map(p => p.toLowerCase());
@@ -213,6 +225,16 @@
     let orden = baraja(pool, rng), i = 0;
     return () => { if (i >= orden.length) { orden = baraja(pool, rng); i = 0; } return orden[i++]; };
   }
+  /* Ciclador por identidad: elige primero una persona (ciclo barajado de personas) y después una postura de esa persona
+     (ciclo barajado propio). Así cada persona aparece equilibrada y sus posturas rotan sin repetirse hasta agotarse.
+     Una categoría con una sola persona (p. ej. la pareja) equivale a rotar sus posturas. */
+  function cicladorPersonas(pool, rng) {
+    const grupos = new Map();
+    for (const m of pool || []) { const k = m.persona || "persona-1"; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(m); }
+    const porPersona = new Map([...grupos].map(([k, v]) => [k, ciclador(v, rng)]));
+    const quien = ciclador([...grupos.keys()], rng);
+    return () => porPersona.get(quien())();
+  }
 
   /* tipo: "medida" | "orientacion" | "practica". imagenes: { catId: [{id,nombre,url}] } */
   function construyeBloque(cfg, tipo, imagenes, rng) {
@@ -229,7 +251,7 @@
     }
     const reps = tipo === "practica" ? 1 : cfg.estructura.repeticionesMedida;
     const cicl = {};
-    for (const c of cats) { cicl[c.id + "|pos"] = ciclador(imagenes[c.id], rng); cicl[c.id + "|neg"] = ciclador(imagenes[c.id], rng); }
+    for (const c of cats) { cicl[c.id + "|pos"] = cicladorPersonas(imagenes[c.id], rng); cicl[c.id + "|neg"] = cicladorPersonas(imagenes[c.id], rng); }
     let pasadas = [];
     for (let r = 0; r < reps; r++) {
       let p = [];
@@ -322,12 +344,12 @@
   const fila = a => a.map(celda).join(",");
 
   function csvEnsayos(sesiones) {
-    const cab = ["sesion_id", "participante", "fecha_iso", "ensayo_global", "bloque", "tipo_bloque", "ensayo_en_bloque", "categoria_prime", "imagen_prime",
+    const cab = ["sesion_id", "participante", "fecha_iso", "ensayo_global", "bloque", "tipo_bloque", "ensayo_en_bloque", "categoria_prime", "persona_prime", "postura_prime", "imagen_prime",
       "palabra", "valencia", "lado_correcto", "lado_respondido", "via", "acierto", "tr_ms", "tiempo_agotado", "prime_ms_solicitado", "prime_ms_real",
       "mascara_ms_real", "isi_ms_real", "soa_ms_real", "lado_positivo", "semilla"];
     const f = [fila(cab)];
     for (const s of sesiones) s.trials.forEach(t => f.push(fila([
-      s.id, s.participante, s.inicio, t.global, t.bloque, t.tipo, t.n, t.cat, t.img ? t.img.nombre : "asteriscos", t.palabra,
+      s.id, s.participante, s.inicio, t.global, t.bloque, t.tipo, t.n, t.cat, t.img ? (t.img.persona || "") : "", t.img ? (t.img.postura || "") : "", t.img ? t.img.nombre : "asteriscos", t.palabra,
       t.val === "pos" ? "positiva" : "negativa", t.ladoCorrecto, t.ladoRespondido, t.via, t.acierto ? 1 : 0, t.rt, t.agotado ? 1 : 0,
       t.primeMsSolicitado, t.primeMsReal, t.mascaraMsReal, t.isiMsReal, t.soaMsReal, s.lados && s.lados.pos, s.semilla])));
     return "﻿" + f.join("\r\n") + "\r\n";
@@ -363,7 +385,7 @@
       ["Ensayos por bloque", "No se especifica en el artículo (el laboratorio emplea 48 con tres categorías)", `${e.orientacion} (orientación) · ${e.medida} (primes)`, null],
       ["Palabras por bloque", "8 positivas + 8 negativas (protocolo del laboratorio; no consta en el artículo)", `${cfg.palabras.positivas.length} + ${cfg.palabras.negativas.length}`, cfg.palabras.positivas.length === 8 && cfg.palabras.negativas.length === 8],
       ["Categorías de prime", "Fotografías de la pareja y de «diversos individuos de control». El artículo no menciona imágenes de uno mismo", `${cats.map(c => c.nombre).join(" · ")}`, null],
-      ["Imágenes por categoría", "Cuatro orientaciones: rostro frontal, de perfil, cuerpo de pie y sentado", propias ? `${propias} categoría(s) con imágenes propias` : "Imágenes de prueba o siluetas, 4 orientaciones", null],
+      ["Imágenes por categoría", "La pareja como una sola persona en cuatro posturas (rostro frontal, de perfil, de pie y sentada); controles comparables", propias ? `${propias} categoría(s) con imágenes propias` : "Imágenes de prueba o siluetas, 4 orientaciones", null],
       ["Duración del prime fotográfico", "300 ms", `${t.primeMs} ms`, t.primeMs === 300],
       ["Duración del prime neutro", "315 ms (protocolo del laboratorio; no consta en el artículo)", `${t.primeOrientMs} ms`, t.primeOrientMs === 315],
       ["Máscara posterior al prime", "No se describe", t.mascaraMs ? `${t.mascaraMs} ms` : "Sin máscara", t.mascaraMs === 0],
@@ -380,8 +402,8 @@
   }
 
   const API = {
-    ORIENTACIONES, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
-    activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, asignaLados,
+    ORIENTACIONES, PERSONAS, DEFAULTS, PRESETS, crearConfig, normalizaConfig, clone, imagenesPorDefecto, mulberry32, hashSemilla, baraja,
+    activas, ensayosPorBloque, ensayosTotales, soaMs, duracionEstimadaS, valida, construyeBloque, construyeSesion, cicladorPersonas, asignaLados,
     RANGOS, t975, indice, resume, csvEnsayos, csvResumen, fidelidad, puntuaExplicita, media,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
