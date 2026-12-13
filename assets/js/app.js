@@ -486,7 +486,7 @@
 
   function textoLados(lados) {
     const k = l => nombreTecla(l === "izq" ? cfg.respuesta.teclaIzq : cfg.respuesta.teclaDer);
-    const celda = (v, nom) => `<div><b>${nom}</b>${lado(v)} · <kbd>${k(v)}</kbd></div>`;
+    const celda = (v, nom) => `<div><b>${nom}</b>${lado(v)} · <kbd>${esc(k(v))}</kbd></div>`;
     const orden = lados.pos === "izq" ? [celda("izq", "Positiva"), celda("der", "Negativa")] : [celda("izq", "Negativa"), celda("der", "Positiva")];
     return `<div class="lados">${orden.join("")}</div>`;
   }
@@ -834,5 +834,5 @@
   construyeSliders(); poblarFormulario(); refresca(); ir();
   mideRefresco().then(m => { refrescoMs = m; refresca(); });
   // Gancho de pruebas automáticas (solo lectura/escritura de configuración)
-  globalThis.__mediaPriming = { get cfg() { return cfg; }, sesiones, propias };
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]depuracion\b/.test(location.search)) globalThis.__mediaPriming = { get cfg() { return cfg; }, sesiones, propias };
 })();
