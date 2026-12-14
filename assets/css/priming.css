@@ -253,12 +253,9 @@ body.en-tarea{overflow:hidden}
 .etapa-resp b{font:800 10px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dark)}
 .etapa-marca{display:inline-block;font:800 9.5px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--accent-dark);color:var(--accent-dark);padding:2px 5px;margin-left:2px;vertical-align:1px}
 @media(max-width:760px){.etapas{grid-template-columns:1fr}}
-.flujo{list-style:none;margin:0 0 20px;padding:0;border-top:var(--rule-sub) solid var(--dark)}
-.flujo-t{margin:18px 0 0;font:800 11px/1.3 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--dark)}
-.flujo li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--border)}
-.flujo .rol{font:800 11px/1.35 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-dark)}
-.flujo .rol.p{color:var(--dark)}
-.flujo .txt{font-size:14.5px;line-height:1.55;color:var(--dark)}
-@media(max-width:760px){.flujo li{grid-template-columns:1fr;gap:2px}}
 .col-izq{min-width:0}
 .modo-participante #pnlInvestigador{display:none!important}
+.paso-n{margin:16px 0 6px;font:800 11px/1.3 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-dark)}
+.paso-n:first-of-type{margin-top:4px}
+.hint-d{margin:10px 0 0;font-size:13.5px;line-height:1.55;color:var(--slate)}
+#pnlParticipante .badge{white-space:normal;text-align:right}
