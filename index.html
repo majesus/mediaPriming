@@ -122,7 +122,11 @@
     <section class="vista" id="v-resultados" aria-labelledby="h-resultados" hidden>
       <p class="eyebrow">03 / Registro, lectura y exportación</p>
       <h1 id="h-resultados" tabindex="-1">Resultados</h1>
-      <div id="sinSesiones" class="panel"><p>Todavía no hay sesiones en esta pestaña. Cuando se complete una tarea en la pestaña 02, aquí aparecerán la interpretación de su resultado y la descarga de los datos.</p></div>
+      <p id="avisoRes" class="aviso-carga" role="status" hidden></p>
+      <div id="sinSesiones" class="panel"><p>Todavía no hay sesiones en esta pestaña. Cuando se complete una tarea en la pestaña 02, aquí aparecerán la interpretación de su resultado y la descarga de los datos.</p>
+        <p class="hint">También puede volver a ver sesiones anteriores cargando un <b>Paquete completo .json</b> descargado desde esta misma pestaña. Los CSV no bastan: no contienen la configuración congelada del protocolo.</p>
+        <div class="actions"><button class="btn" type="button" id="cargaPaquete0">Cargar paquete .json ↑</button></div></div>
+      <input type="file" id="fPaquete" accept=".json,application/json" hidden>
       <div id="conSesiones" hidden>
         <div class="toolbar">
           <div><label for="selSesion" class="lab">Sesión</label><select id="selSesion"></select></div>
@@ -132,6 +136,7 @@
             <button class="btn" type="button" id="dlInterrup">Interrupciones .csv ↓</button>
             <button class="btn" type="button" id="dlFicha">Ficha .json ↓</button>
             <button class="btn red" type="button" id="dlPaquete">Paquete completo .json ↓</button>
+            <button class="btn" type="button" id="cargaPaquete" title="Vuelve a mostrar sesiones guardadas en un paquete completo .json">Cargar paquete .json ↑</button>
             <button class="btn" type="button" id="borra">Borrar datos</button>
             <button class="btn" type="button" id="limpiaPuesto" title="Libera las fotografías cargadas en memoria y restablece el código de participante">Limpiar puesto</button>
           </div>

@@ -752,7 +752,7 @@
       lienzo.innerHTML = `<form class="exp" novalidate><h2>Su valoración</h2><p class="hint">Indique en qué punto entre los dos adjetivos situaría ${esc(c.explicita.objeto)}.</p>
         ${items.map((it, i) => {
           const izq = it.inv ? it.pos : it.neg, der = it.inv ? it.neg : it.pos;
-          return `<fieldset><legend>${i + 1}. ${esc(izq)} — ${esc(der)}</legend><div class="escala"><b>${esc(izq)}</b><div class="puntos" role="radiogroup" aria-label="${esc(izq)} a ${esc(der)}">${Array.from({ length: n }, (_, k) => `<label><input type="radio" name="p${i}" value="${k + 1}"><span>${k + 1}</span></label>`).join("")}</div><b>${esc(der)}</b></div></fieldset>`;
+          return `<fieldset><legend>${String(i + 1).padStart(2, "0")} / ${items.length}<span class="sr">: ${esc(izq)} — ${esc(der)}</span></legend><div class="escala"><b>${esc(izq)}</b><div class="puntos" role="radiogroup" aria-label="${esc(izq)} a ${esc(der)}">${Array.from({ length: n }, (_, k) => `<label><input type="radio" name="p${i}" value="${k + 1}"><span>${k + 1}</span></label>`).join("")}</div><b>${esc(der)}</b></div></fieldset>`;
         }).join("")}
         <div class="actions"><button type="submit" class="btn primary" disabled>Finalizar</button></div><p class="hint" id="expAy">Responda a las ${items.length} escalas.</p></form>`;
       const f = $("form", lienzo), b = $("button", f);
@@ -803,20 +803,28 @@
       <text x="${x(-lim)}" y="104" font-size="10" fill="#a9a190">${-lim} ms</text><text x="${x(lim)}" y="104" text-anchor="end" font-size="10" fill="#a9a190">+${lim} ms</text></svg>`;
   }
 
+  /* Etiqueta de categoría en SVG: mismas palabras que en el panel de estímulos, partidas en líneas sin truncar. */
+  function etiquetaSvg(c, x, y, mx) {
+    const t = c.nombre + (c.principal ? " ★" : ""), ls = [""];
+    for (const w of t.split(/\s+/)) { const cur = ls[ls.length - 1]; if (cur && (cur + " " + w).length > mx) ls.push(w); else ls[ls.length - 1] = cur ? cur + " " + w : w; }
+    const dy = 14, y0 = y + 4 - ((ls.length - 1) * dy) / 2;
+    return `<text x="${x}" y="${y0}" font-size="12.5" font-weight="700">${ls.map((l, i) => `<tspan x="${x}" dy="${i ? dy : 0}">${esc(l)}</tspan>`).join("")}</text>`;
+  }
+  const colorCat = c => (c.principal ? "#C8102E" : c.orient ? "#8c877c" : "#3F4A5A");
+
   /* Gráfico de mancuernas: TR medio con error estándar para palabras negativas y positivas. */
   function graficaTR(filas, w = 640) {
     const f = filas.filter(c => Number.isFinite(c.trNeg) && Number.isFinite(c.trPos));
     if (!f.length) return `<p class="hint">Sin datos suficientes.</p>`;
     const all = f.flatMap(c => [c.trNeg - (c.seNeg || 0), c.trNeg + (c.seNeg || 0), c.trPos - (c.sePos || 0), c.trPos + (c.sePos || 0)]);
     const lo = Math.floor((Math.min(...all) - 40) / 50) * 50, hi = Math.ceil((Math.max(...all) + 40) / 50) * 50;
-    const W = w, L = w < 480 ? 100 : 150, Rr = 14, rh = 54, mx = w < 480 ? 14 : 24, H = 36 + f.length * rh + 40, x = v => L + (W - L - Rr) * ((v - lo) / (hi - lo));
+    const W = w, L = w < 480 ? 104 : 158, Rr = 14, rh = 58, mx = w < 480 ? 13 : 19, H = 36 + f.length * rh + 40, x = v => L + (W - L - Rr) * ((v - lo) / (hi - lo));
     let g = "";
     const paso = (hi - lo) > 600 ? 200 : (hi - lo) > 300 ? 100 : 50;
     for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${x(v)}" x2="${x(v)}" y1="26" y2="${H - 34}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${x(v)}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#3F4A5A">${v}</text>`;
     f.forEach((c, i) => {
       const y = 36 + i * rh + rh / 2, par = (a, b, col, se) => `<line x1="${x(a - se)}" x2="${x(a + se)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity=".55"/><line x1="${x(a - se)}" x2="${x(a - se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/><line x1="${x(a + se)}" x2="${x(a + se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/>`;
-      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.principal ? " ★" : "");
-      g += `<text x="0" y="${y + 4}" font-size="12.5" font-weight="700">${esc(nom)}</text>
+      g += `${etiquetaSvg(c, 0, y, mx)}
         <line x1="${x(c.trNeg)}" x2="${x(c.trPos)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="5" stroke-opacity=".18"/>
         ${par(c.trNeg, 0, "#1A1A1A", c.seNeg || 0)}${par(c.trPos, 0, "#C8102E", c.sePos || 0)}
         <circle cx="${x(c.trNeg)}" cy="${y}" r="8" fill="#1A1A1A"/><circle cx="${x(c.trPos)}" cy="${y}" r="8" fill="#C8102E"/>
@@ -831,15 +839,14 @@
     const f = filas.filter(c => Number.isFinite(c.indice));
     if (!f.length) return `<p class="hint">Sin datos suficientes.</p>`;
     const m = Math.max(40, ...f.map(c => Math.abs(c.indice) + (c.ic95 || 0)));
-    const lim = Math.ceil(m * 1.15 / 20) * 20, W = w, L = w < 480 ? 100 : 150, Rr = w < 480 ? 62 : 70, mx = w < 480 ? 14 : 24, rh = 44, H = 20 + f.length * rh + 44, x = v => L + (W - L - Rr) * ((v + lim) / (2 * lim));
+    const lim = Math.ceil(m * 1.15 / 20) * 20, W = w, L = w < 480 ? 104 : 158, Rr = w < 480 ? 62 : 70, mx = w < 480 ? 13 : 19, rh = 52, H = 20 + f.length * rh + 44, x = v => L + (W - L - Rr) * ((v + lim) / (2 * lim));
     let g = `<line x1="${x(0)}" x2="${x(0)}" y1="10" y2="${H - 38}" stroke="#1A1A1A" stroke-width="2"/>`;
     const paso = lim > 160 ? 100 : lim > 80 ? 50 : 20;
     for (let v = -Math.floor(lim / paso) * paso; v <= lim; v += paso) if (v) g += `<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="${H - 38}" stroke="#1A1A1A" stroke-opacity=".1"/><text x="${x(v)}" y="${H - 22}" text-anchor="middle" font-size="11" fill="#3F4A5A">${signo(v)}</text>`;
     f.forEach((c, i) => {
-      const y = 20 + i * rh + rh / 2, col = c.principal ? "#C8102E" : c.nombre.startsWith("Asteriscos") ? "#8c877c" : "#3F4A5A";
-      const nom = (c.nombre.length > mx ? c.nombre.slice(0, mx - 1) + "…" : c.nombre) + (c.principal ? " ★" : "");
+      const y = 20 + i * rh + rh / 2, col = colorCat(c);
       const x0 = x(0), x1 = x(c.indice);
-      g += `<text x="0" y="${y + 4}" font-size="12.5" font-weight="700">${esc(nom)}</text><rect x="${Math.min(x0, x1)}" y="${y - 10}" width="${Math.abs(x1 - x0)}" height="20" fill="${col}"/>
+      g += `${etiquetaSvg(c, 0, y, mx)}<rect x="${Math.min(x0, x1)}" y="${y - 10}" width="${Math.abs(x1 - x0)}" height="20" fill="${col}"/>
         ${Number.isFinite(c.ic95) ? `<line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice - c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice + c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/>` : ""}
         <text x="${W - Rr + 8}" y="${y + 4}" font-size="12.5" font-weight="800">${signo(c.indice)} ms</text>`;
     });
@@ -867,13 +874,103 @@
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiempo de reacción de cada ensayo">${g}</svg>`;
   }
 
+  $("#resCuerpo").addEventListener("error", e => {
+    const im = e.target; if (!(im instanceof HTMLImageElement) || !im.closest(".est-marco")) return;
+    im.hidden = true; const f = im.parentElement.querySelector(".est-falta"); if (f) f.hidden = false;
+  }, true);
+  /* URL de una imagen registrada: la de memoria si existe; si no, la de serie reconstruida desde persona y postura (nunca desde el archivo importado). */
+  function urlImagen(s, t) {
+    if (t.img && t.img.url) return t.img.url;
+    const c = s.cfg.categorias.find(x => x.id === t.cat), p = t.img && t.img.persona, o = t.img && t.img.postura;
+    if (!c || c.origen === "propio" || !/^[A-Za-z0-9_-]+$/.test(p || "") || !/^[a-z]+$/.test(o || "")) return "";
+    return M.PERSONAS[p] ? `assets/primes/${M.PERSONAS[p].dir}/${p}-${o}.jpg` : `assets/primes/${p}-${o}.svg`;
+  }
+  const ROL = c => (c.principal ? "Categoría principal del índice" : c.orient ? "Línea base sin imagen (bloque de orientación)" : "Categoría de comparación");
+  function estimulosSesion(s, filas) {
+    const orden = M.ORIENTACIONES || [], resp = s.cfg.respuesta;
+    const rtDe = ts => { const v = ts.filter(t => !M.clasificaEnsayo(t, resp)).map(t => t.rt); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
+    const ts = s.trials.filter(t => t.tipo !== "practica");
+    const cab = c => `<h3><i class="sw" style="background:${colorCat(c)}"></i>${esc(c.nombre)}${c.principal ? " ★" : ""}<span class="rol">${ROL(c)}</span></h3>`;
+    const pie = (nombre, arr) => `<figcaption><b>${esc(nombre)}</b><small>${arr.length ? "TR medio " + fmt(rtDe(arr)) + " ms · " + arr.length + " ensayos" : "sin ensayos registrados"}</small></figcaption>`;
+    const secciones = filas.map(c => {
+      if (c.orient) {
+        const ori = ts.filter(t => t.tipo === "orientacion");
+        if (!ori.length) return "";
+        return `<section class="est-cat">${cab(c)}<div class="est-fotos"><figure class="est-foto"><div class="est-marco ast" aria-label="Fila de asteriscos"><span>*****</span></div>${pie("Fila de asteriscos", ori)}</figure></div></section>`;
+      }
+      const vistas = new Map();
+      for (const t of ts) if (t.cat === c.id && t.img && !vistas.has(t.img.id)) vistas.set(t.img.id, t);
+      const imgs = [...vistas.values()].sort((a, b) => { const i = orden.findIndex(o => o.id === a.img.postura), j = orden.findIndex(o => o.id === b.img.postura); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+      return `<section class="est-cat">${cab(c)}<div class="est-fotos">${imgs.map(t0 => {
+        const mine = ts.filter(t => t.tipo === "medida" && t.img && t.img.id === t0.img.id), nombre = (orden.find(o => o.id === t0.img.postura) || {}).nombre || "Imagen", u = urlImagen(s, t0);
+        return `<figure class="est-foto"><div class="est-marco">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}: ${esc(nombre)}" decoding="async">` : ""}<span class="est-falta"${u ? " hidden" : ""}>Imagen no disponible${s.importada ? " (no se incluye en el paquete)" : ""}</span></div>${pie(nombre, mine)}</figure>`;
+      }).join("") || `<p class="hint">Esta sesión no registró imágenes de la categoría.</p>`}</div></section>`;
+    }).join("");
+    const pal = s.cfg.palabras || { positivas: [], negativas: [] };
+    const col = (tit, cl, arr) => `<div class="est-col ${cl}"><h3>${tit}<span class="rol">${arr.length} palabras</span></h3><ul>${arr.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+    return `<p class="hint">Cada encabezado usa el mismo nombre y color que las filas de los gráficos 03 y 04. Las fotografías se mostraron ${s.cfg.tiempos.primeMs} ms (los asteriscos, ${s.cfg.tiempos.primeOrientMs} ms) antes de cada palabra diana; el tiempo medio de reacción de cada estímulo solo incluye ensayos válidos.</p>
+      ${secciones}
+      <div class="est-dianas"><h3 class="est-sub">Palabras diana</h3><div class="est-cols">${col("Positivas", "pos", pal.positivas)}${col("Negativas", "neg", pal.negativas)}</div></div>`;
+  }
+
+  /* ---------- Medida explícita: estadísticos descriptivos entre ítems ---------- */
+  const cuantil = (v, p) => { const a = [...v].sort((x, y) => x - y), h = (a.length - 1) * p, lo = Math.floor(h); return a[lo] + (a[Math.min(lo + 1, a.length - 1)] - a[lo]) * (h - lo); };
+  function itemsExplicita(s) {
+    const e = s.explicita, n = s.cfg.explicita.puntos;
+    if (!e || !Array.isArray(e.respuestas)) return [];
+    return e.respuestas.filter(x => x && Number.isInteger(x.valor)).map(x => { const [pos, neg] = String(x.item).split("|"); return { pos: pos || "", neg: neg || "", v: x.invertido ? n + 1 - x.valor : x.valor }; });
+  }
+  function descriptivos(v) {
+    const n = v.length, m = v.reduce((a, b) => a + b, 0) / n, med = cuantil(v, 0.5);
+    const sd = n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : NaN;
+    return { n, m, med, sd, q1: cuantil(v, 0.25), q3: cuantil(v, 0.75), mad: cuantil(v.map(x => Math.abs(x - med)), 0.5), min: Math.min(...v), max: Math.max(...v) };
+  }
+  /* Perfil del diferencial semántico: un ítem por fila, polo negativo a la izquierda y positivo a la derecha (ya recodificado). */
+  function graficaExplicita(items, n, d, w = 640) {
+    const W = w, L = w < 480 ? 92 : 132, R = L, rh = 24, T = 30, H = T + items.length * rh + 34, x = v => L + 10 + (W - L - R - 20) * ((v - 1) / (n - 1));
+    let g = "";
+    for (let k = 1; k <= n; k++) g += `<line x1="${x(k)}" x2="${x(k)}" y1="${T - 6}" y2="${H - 30}" stroke="#1A1A1A" stroke-opacity="${k === (n + 1) / 2 ? ".35" : ".1"}"${k === (n + 1) / 2 ? ' stroke-dasharray="3 3"' : ""}/><text x="${x(k)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#3F4A5A">${k}</text>`;
+    g += `<rect x="${x(d.q1)}" y="${T - 6}" width="${Math.max(2, x(d.q3) - x(d.q1))}" height="${H - 30 - T + 6}" fill="#C8102E" fill-opacity=".07"/>`;
+    g += `<line x1="${x(d.m)}" x2="${x(d.m)}" y1="${T - 10}" y2="${H - 30}" stroke="#C8102E" stroke-width="2"/><text x="${x(d.m)}" y="${T - 14}" text-anchor="middle" font-size="11" font-weight="800" fill="#8B0B1F">media ${fmt(d.m, 2)}</text>`;
+    const pts = [];
+    items.forEach((it, i) => {
+      const y = T + i * rh + rh / 2; pts.push(`${x(it.v)},${y}`);
+      g += `<text x="${L - 4}" y="${y + 4}" text-anchor="end" font-size="11.5" fill="#3F4A5A">${esc(it.neg)}</text><text x="${W - R + 4}" y="${y + 4}" font-size="11.5" fill="#3F4A5A">${esc(it.pos)}</text>`;
+    });
+    g += `<polyline points="${pts.join(" ")}" fill="none" stroke="#1A1A1A" stroke-opacity=".35" stroke-width="1.5"/>`;
+    items.forEach((it, i) => { const y = T + i * rh + rh / 2; g += `<circle cx="${x(it.v)}" cy="${y}" r="6" fill="${it.v > (n + 1) / 2 ? "#C8102E" : it.v < (n + 1) / 2 ? "#1A1A1A" : "#8c877c"}" stroke="#FAF9F6" stroke-width="1.5"/>`; });
+    g += `<text x="${L - 4}" y="${H - 2}" text-anchor="end" font-size="10.5" fill="#3F4A5A">← polo negativo</text><text x="${W - R + 4}" y="${H - 2}" font-size="10.5" fill="#3F4A5A">polo positivo →</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Perfil de respuestas a los ${items.length} pares de adjetivos, recodificadas de 1 (polo negativo) a ${n} (polo positivo)">${g}</svg>`;
+  }
+  /* Correspondencia entre personas: índice automático frente a valoración explícita, solo sesiones elegibles del mismo protocolo. */
+  const pearson = (a, b) => { const n = a.length, ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n; let sab = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return sa && sb ? sab / Math.sqrt(sa * sb) : NaN; };
+  const rangos = v => { const o = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]), r = new Array(v.length); for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2 + 1; i = j + 1; } return r; };
+  function puntosCorrespondencia(s) {
+    return sesiones.filter(x => x.protocoloSha256 && x.protocoloSha256 === s.protocoloSha256).map(x => { const r = M.resume(x); return { id: x.id, part: x.participante, ix: r.principal ? r.principal.indice : NaN, ex: r.explicita, ok: r.elegible }; })
+      .filter(p => p.ok && Number.isFinite(p.ix) && Number.isFinite(p.ex));
+  }
+  function graficaCorrespondencia(ps, actual, n, w = 640) {
+    const W = w, L = 52, Rr = 14, H = Math.max(260, Math.round(w * 0.82)), B = 40, T = 14;
+    const m = Math.max(40, ...ps.map(p => Math.abs(p.ix))), lim = Math.ceil(m * 1.15 / 20) * 20;
+    const x = v => L + (W - L - Rr) * ((v + lim) / (2 * lim)), y = v => T + (H - T - B) * (1 - (v - 1) / (n - 1));
+    let g = `<line x1="${x(0)}" x2="${x(0)}" y1="${T}" y2="${H - B}" stroke="#1A1A1A" stroke-width="1.5"/><line x1="${L}" x2="${W - Rr}" y1="${y((n + 1) / 2)}" y2="${y((n + 1) / 2)}" stroke="#1A1A1A" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+    for (let k = 1; k <= n; k++) g += `<text x="${L - 8}" y="${y(k) + 4}" text-anchor="end" font-size="10.5" fill="#3F4A5A">${k}</text>`;
+    g += `<text transform="rotate(-90)" x="${-(T + (H - T - B) / 2)}" y="12" text-anchor="middle" font-size="10.5" fill="#3F4A5A">valoración explícita media (1–${n}) →</text>`;
+    const paso = lim > 160 ? 100 : lim > 80 ? 50 : 20;
+    for (let v = -Math.floor(lim / paso) * paso; v <= lim; v += paso) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H - B}" stroke="#1A1A1A" stroke-opacity=".08"/><text x="${x(v)}" y="${H - B + 16}" text-anchor="middle" font-size="10.5" fill="#3F4A5A">${signo(v)}</text>`;
+    ps.filter(p => p.id !== actual).forEach(p => { g += `<circle cx="${x(p.ix)}" cy="${y(p.ex)}" r="6" fill="#1A1A1A" fill-opacity=".75"><title>${esc(p.part)}: ${signo(p.ix)} ms · ${fmt(p.ex, 2)}</title></circle>`; });
+    ps.filter(p => p.id === actual).forEach(p => { g += `<circle cx="${x(p.ix)}" cy="${y(p.ex)}" r="8" fill="#C8102E" stroke="#FAF9F6" stroke-width="2"><title>Esta sesión: ${signo(p.ix)} ms · ${fmt(p.ex, 2)}</title></circle>`; });
+    g += `<text x="${L}" y="${H - 4}" font-size="10.5" fill="#3F4A5A">${w < 480 ? "← índice más negativo (ms)" : "← índice automático más negativo (ms)"}</text><text x="${W - Rr}" y="${H - 4}" text-anchor="end" font-size="10.5" fill="#3F4A5A">más positivo →</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión del índice automático frente a la valoración explícita media en ${ps.length} sesiones">${g}</svg>`;
+  }
+
   function pintaSesion() {
     const s = sesiones.find(x => x.id === $("#selSesion").value); if (!s) return;
     const total = $("#resCuerpo").clientWidth || 640, cwFull = Math.max(320, total - 34), cw = Math.max(320, Math.min(640, total < 860 ? total - 34 : (total - 14) * 0.55 - 34));
     const r = M.resume(s), d = r.principal, c = s.cfg, sig = r.elegible ? significancia(d) : "nd", umbral = c.respuesta.umbralErrores;
     const cats = Object.values(r.porCategoria), nomD = d ? d.nombre : "la categoría principal";
     const nombreMin = nomD.charAt(0).toLowerCase() + nomD.slice(1);
-    const filas = [...cats, { nombre: "Asteriscos (orientación)", ...r.orientacion }];
+    const filas = [...cats, { nombre: "Asteriscos (orientación)", orient: true, ...r.orientacion }];
     const minN = Math.min(...cats.flatMap(x => [x.nNeg, x.nPos]));
     const sinTexto = { pos: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>mayor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones (atención, familiaridad, velocidad de respuesta).`,
       neg: `Tras ver «${esc(nombreMin)}», el tiempo medio de respuesta fue <b>menor en las palabras negativas</b> (${fmt(d?.trNeg)} ms) que en las positivas (${fmt(d?.trPos)} ms). Es una diferencia de latencias en esta sesión; por sí sola no establece qué actitud tiene la persona ni descarta otras explicaciones.`,
@@ -892,9 +989,15 @@
     ];
     const ic = { ok: "✓", warn: "!", info: "i" };
     const exp = Number.isFinite(r.explicita) ? r.explicita : null, pts = c.explicita.puntos;
-    const expPct = exp === null ? 0 : ((exp - 1) / (pts - 1)) * 100;
     const nSes = sesiones.length;
 
+    const cwMitad = Math.max(320, Math.min(560, total < 860 ? total - 34 : (total - 14) / 2 - 34));
+    let nPanel = 0; const N = () => String(++nPanel).padStart(2, "0");
+    const itemsExp = exp !== null ? itemsExplicita(s) : [], dExp = itemsExp.length ? descriptivos(itemsExp.map(i => i.v)) : null;
+    const corr = exp !== null ? puntosCorrespondencia(s) : [], nCorr = corr.length;
+    const rP = nCorr >= 3 ? pearson(corr.map(p => p.ix), corr.map(p => p.ex)) : NaN, rS = nCorr >= 3 ? pearson(rangos(corr.map(p => p.ix)), rangos(corr.map(p => p.ex))) : NaN;
+    const fr = v => (Number.isFinite(v) ? (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "no calculable");
+    const sobre = dExp ? itemsExp.filter(i => i.v > (pts + 1) / 2).length : 0, bajo = dExp ? itemsExp.filter(i => i.v < (pts + 1) / 2).length : 0;
     $("#resCuerpo").innerHTML = `
     <div class="hero-res">
       <div class="hr-main">
@@ -907,7 +1010,7 @@
     </div>
     ${!r.elegible ? `<div class="aviso-res"><b>Sesión no elegible para el análisis.</b> Motivo: ${esc(r.motivoNoElegible)}. El índice mostrado es solo descriptivo y no debe incluirse en la muestra.</div>` : ""}
     ${r.excluido ? `<div class="aviso-res"><b>Sesión que se excluiría del análisis.</b> Hubo un ${fmt(r.tasaErrores, 1)} % de errores (umbral ${umbral} %). Revise la calidad de los datos antes de interpretar el índice.</div>` : ""}
-    <div class="panel"><div class="panelhead"><h2>01 / En palabras sencillas</h2></div><p class="lectura">${sinTexto}</p>
+    <div class="panel"><div class="panelhead"><h2>${N()} / En palabras sencillas</h2></div><p class="lectura">${sinTexto}</p>
       <p class="hint">El índice es la diferencia entre el tiempo medio de respuesta a palabras negativas y a palabras positivas tras la categoría principal (${c.respuesta.soloAciertos ? "solo ensayos acertados" : "incluye ensayos con error: no es la regla de referencia"}). Un número mayor significa que las palabras negativas se respondieron comparativamente más despacio.</p></div>
 
     <div class="tarjetas">
@@ -916,18 +1019,45 @@
       <article class="tarjeta"><span class="n">03</span><h3>Qué no significa</h3><p>No es un diagnóstico ni una medida de «cuánto quiere» a alguien. Un índice individual es ruidoso y solo cobra sentido al compararlo con el de una muestra: por eso el estudio estandarizó los índices sobre todas las parejas.</p></article>
     </div>
 
-    <div class="layout res">
-      <figure class="panel chartcard"><div class="panelhead"><h2>02 / Tiempo de reacción por imagen y palabra</h2><span class="badge">${r.nEnsayos} ensayos</span></div>${graficaTR(filas, cw)}<figcaption class="hint">Cada fila compara cuánto tardó en responder a palabras negativas y positivas tras ese tipo de imagen. Cuanto más separados están los puntos, mayor es el efecto. ★ = principal del índice.</figcaption></figure>
-      <figure class="panel chartcard"><div class="panelhead"><h2>03 / Índice por categoría</h2><span class="badge">IC 95 %</span></div>${graficaIndices(filas, cw)}<figcaption class="hint">Barra = índice (negativas − positivas); la línea negra es su intervalo de confianza al 95 %. Si cruza el 0, el efecto no se distingue de cero. «Asteriscos» es la línea base sin imagen; no hay garantía de que sea 0, porque las palabras difieren en velocidad de clasificación.</figcaption></figure>
-    </div>
-    <figure class="panel chartcard"><div class="panelhead"><h2>04 / Ensayo a ensayo</h2><span class="badge">calidad del registro</span></div>${graficaEnsayos(s, cwFull)}<figcaption class="hint">Cada punto es un ensayo. Sirve para detectar cansancio (los tiempos suben), distracciones (puntos muy altos) o rachas de errores.</figcaption></figure>
+    <div class="panel estim"><div class="panelhead"><h2>${N()} / Estímulos de la sesión</h2><span class="badge">primes y palabras diana</span></div>${estimulosSesion(s, filas)}</div>
 
-    <div class="panel d"><div class="panelhead"><h2>05 / Resultados por categoría</h2></div>
+    <div class="layout res">
+      <figure class="panel chartcard"><div class="panelhead"><h2>${N()} / Tiempo de reacción por imagen y palabra</h2><span class="badge">${r.nEnsayos} ensayos</span></div>${graficaTR(filas, cw)}<figcaption class="hint">Cada fila compara cuánto tardó en responder a palabras negativas y positivas tras ese tipo de imagen. Cuanto más separados están los puntos, mayor es el efecto. ★ = principal del índice.</figcaption></figure>
+      <figure class="panel chartcard"><div class="panelhead"><h2>${N()} / Índice por categoría</h2><span class="badge">IC 95 %</span></div>${graficaIndices(filas, cw)}<figcaption class="hint">Barra = índice (negativas − positivas); la línea negra es su intervalo de confianza al 95 %. Si cruza el 0, el efecto no se distingue de cero. «Asteriscos» es la línea base sin imagen; no hay garantía de que sea 0, porque las palabras difieren en velocidad de clasificación.</figcaption></figure>
+    </div>
+    ${dExp ? `<div class="layout res exp-res">
+      <figure class="panel chartcard"><div class="panelhead"><h2>${N()} / Lo que declara: medida explícita</h2><span class="badge">${esc(s.explicita.objeto)}</span></div>
+        <div class="exp-cuerpo">
+          <div class="descr">
+            <div><b>${fmt(dExp.m, 2)}<small> / ${pts}</small></b><span>media</span></div>
+            <div><b>${fmt(dExp.med, 1)}</b><span>mediana</span></div>
+            <div><b>${fmt(dExp.sd, 2)}</b><span>desviación típica</span></div>
+            <div><b>${fmt(dExp.q1, 1)}–${fmt(dExp.q3, 1)}</b><span>rango intercuartílico</span></div>
+            <div><b>${fmt(dExp.mad, 1)}</b><span>desviación absoluta mediana</span></div>
+            <div><b>${sobre}<small> / ${dExp.n}</small></b><span>pares en el polo positivo</span></div>
+          </div>
+          ${graficaExplicita(itemsExp, pts, dExp, cwMitad)}
+        </div>
+        <figcaption class="hint">Cada fila es un par de adjetivos, recodificado para que el polo positivo quede siempre a la derecha (${pts} = más positivo). La línea roja marca la media y la banda sombreada el rango intercuartílico; ${sobre} pares quedan por encima del punto medio, ${bajo} por debajo y ${dExp.n - sobre - bajo} en él. Estos estadísticos describen cómo se distribuyen las respuestas de esta persona entre los ${dExp.n} pares; no miden la fiabilidad de la escala. La consistencia interna (α de Cronbach) y el análisis factorial necesitan las respuestas de una muestra de participantes y deben calcularse sobre el paquete consolidado.</figcaption></figure>
+      <figure class="panel chartcard"><div class="panelhead"><h2>${N()} / Automático frente a explícito</h2><span class="badge">${nCorr} ${nCorr === 1 ? "sesión" : "sesiones"}</span></div>
+        <div class="exp-cuerpo">
+          <div class="descr dos">
+            <div><b>${signo(d && d.indice)}<small> ms</small></b><span>índice automático (esta sesión)</span></div>
+            <div><b>${fmt(exp, 2)}<small> / ${pts}</small></b><span>valoración explícita (esta sesión)</span></div>
+          </div>
+          ${nCorr ? graficaCorrespondencia(corr, s.id, pts, cwMitad) : `<p class="hint">Esta sesión no es elegible o no tiene índice principal; no se representa.</p>`}
+        </div>
+        <figcaption class="hint">Cada punto es una sesión elegible con el mismo protocolo (huella SHA-256 de la configuración); el rojo es la sesión seleccionada. Eje horizontal: índice automático (negativas − positivas, ms); eje vertical: media explícita. ${nCorr >= 3 ? `Con ${nCorr} sesiones: r de Pearson = ${fr(rP)}; ρ de Spearman = ${fr(rS)}. Son coeficientes descriptivos, sin contraste de hipótesis; con pocas sesiones son muy inestables.` : `La correspondencia entre ambas medidas es una relación entre personas: con ${nCorr === 1 ? "una sola sesión" : nCorr + " sesiones"} no puede estimarse. Los coeficientes aparecerán con 3 sesiones elegibles o más.`} En McNulty et al. (2013) la actitud automática hacia la pareja no se relacionó con la explícita (r = 0,00); los autores lo interpretan en términos de motivación y deseabilidad, pero no es la única explicación posible, ya que son medidas distintas con error de medición.</figcaption></figure>
+    </div>` : ""}
+
+    <figure class="panel chartcard"><div class="panelhead"><h2>${N()} / Ensayo a ensayo</h2><span class="badge">calidad del registro</span></div>${graficaEnsayos(s, cwFull)}<figcaption class="hint">Cada punto es un ensayo. Sirve para detectar cansancio (los tiempos suben), distracciones (puntos muy altos) o rachas de errores.</figcaption></figure>
+
+    <div class="panel d"><div class="panelhead"><h2>${N()} / Resultados por categoría</h2></div>
       <div class="tabla-envuelta"><table id="tablaRes"><caption class="sr">Tiempos de reacción medios e índice por categoría de prime</caption><thead><tr><th scope="col">Imagen</th><th scope="col" class="num">TR neg.</th><th scope="col" class="num">TR pos.</th><th scope="col" class="num">Índice</th><th scope="col" class="num">± IC 95 %</th><th scope="col" class="num">n neg + pos</th></tr></thead><tbody>
       ${filas.map(x => `<tr><th scope="row" class="fnom">${esc(x.nombre)}${x.principal ? " ★" : ""}</th><td class="num">${fmt(x.trNeg)}</td><td class="num">${fmt(x.trPos)}</td><td class="num"><b>${signo(x.indice)}</b></td><td class="num">${Number.isFinite(x.ic95) ? "± " + fmt(x.ic95) : "—"}</td><td class="num">${x.nNeg} + ${x.nPos}</td></tr>`).join("")}</tbody></table></div>
       <p class="hint">Tiempos en milisegundos. Las categorías sin ★ son de comparación: permiten comprobar si el efecto es específico de la categoría principal (★).</p></div>
 
-    <div class="calidad"><div class="panelhead"><h2>06 / Calidad de los datos</h2></div>
+    <div class="calidad"><div class="panelhead"><h2>${N()} / Calidad de los datos</h2></div>
       <div class="kpis">
         <div><b>${r.nValidos}<small> / ${r.nEnsayos}</small></b><span>ensayos válidos</span></div>
         <div><b>${fmt(r.tasaErrores, 1)} %</b><span>errores y tiempos agotados</span></div>
@@ -937,11 +1067,7 @@
       </div>
       <ul class="checks">${checks.map(([k, t]) => `<li class="${k}"><i aria-hidden="true">${ic[k]}</i><span>${esc(t)}</span></li>`).join("")}</ul></div>
 
-    ${exp !== null ? `<div class="panel"><div class="panelhead"><h2>07 / Lo que declara: medida explícita</h2><span class="badge">${esc(s.explicita.objeto)}</span></div>
-      <div class="escala-exp" role="img" aria-label="Valoración explícita media de ${fmt(exp, 2)} sobre ${pts}"><i style="left:${expPct}%"></i><span>1 · muy negativa</span><span>${pts} · muy positiva</span></div>
-      <p class="lectura"><b>${fmt(exp, 2)}</b> sobre ${pts}. Compare esta valoración consciente con el índice automático: en el estudio de McNulty no se relacionaban (r = 0,00), y los autores lo interpretan en términos de motivación y deseabilidad; no es la única explicación posible, ya que son medidas distintas con error de medición.</p></div>` : ""}
-
-    <div class="panel d siguientes"><div class="panelhead"><h2>${exp !== null ? "08" : "07"} / Siguiente paso</h2></div>
+    <div class="panel d siguientes"><div class="panelhead"><h2>${N()} / Siguiente paso</h2></div>
       <ol>
         <li><b>Descargue los datos.</b> «Ensayos .csv» tiene un registro por ensayo; «Resumen .csv» una fila por sesión, con los índices por categoría.</li>
         <li><b>Recoja más participantes.</b> Esta sesión es una sola persona (${nSes} en esta pestaña). El resumen exporta el índice de cada sesión en milisegundos; el análisis grupal debe hacerse sobre el conjunto consolidado, con el mismo protocolo en todas las sesiones, y no sobre una puntuación estandarizada de esta pestaña.</li>
@@ -950,6 +1076,47 @@
       <div class="actions"><button type="button" class="btn red" id="dl2">Descargar ensayos .csv ↓</button><button type="button" class="btn red" id="dl3">Descargar resumen .csv ↓</button><a class="btn primary" href="#tarea">Nueva sesión →</a></div></div>`;
     $("#dl2").onclick = () => $("#dlEnsayos").click(); $("#dl3").onclick = () => $("#dlResumen").click();
   }
+
+  /* Importación de un Paquete completo .json: reconstruye las sesiones para volver a verlas. Las URL de imagen nunca se toman del archivo. */
+  const LIM_PAQUETE = 50 * 1024 * 1024;
+  function sesionDesdePaquete(x) {
+    if (!x || typeof x.id !== "string" || !Array.isArray(x.ensayos) || !x.cfg || typeof x.cfg !== "object") return null;
+    const cfg = M.normalizaConfig(x.cfg), dv = x.dispositivo || {};
+    const num = v => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
+    const trials = x.ensayos.filter(t => t && typeof t === "object" && ["practica", "orientacion", "medida"].includes(t.tipo)).map(t => {
+      const { incluido_en_estimando, clasificacion, ...resto } = t;
+      return { ...resto, rt: num(t.rt), acierto: t.acierto === true, respondido: t.respondido === true, img: t.img && typeof t.img === "object" ? { id: String(t.img.id || ""), persona: t.img.persona ? String(t.img.persona) : "", postura: t.img.postura ? String(t.img.postura) : "" } : null };
+    });
+    const ex = x.explicita && Array.isArray(x.explicita.respuestas) ? { objeto: String(x.explicita.objeto || cfg.explicita.objeto), puntos: cfg.explicita.puntos, polaridad: x.explicita.polaridad, respuestas: x.explicita.respuestas.filter(r => r && typeof r === "object").map(r => ({ item: String(r.item || ""), valor: r.valor, invertido: r.invertido === true })) } : null;
+    return {
+      id: x.id, participante: String(x.participante || "sin código").slice(0, 60), inicio: x.inicio || new Date().toISOString(), fin: x.fin || null, completa: x.completa === true,
+      recuperada: false, importada: true, esquema: x.esquema || null, versionApp: x.version_app || null, protocoloSha256: typeof x.protocolo_sha256 === "string" ? x.protocolo_sha256 : null,
+      consentimiento: x.consentimiento || null, semilla: x.semilla, lados: x.lados, cfg, trials, explicita: ex, interrupciones: Array.isArray(x.interrupciones) ? x.interrupciones : [],
+      pantalla: dv.pantalla || null, cambiosTamano: dv.cambiosTamano || 0, refrescoMs: num(dv.refrescoMs) || 1000 / 60, refrescoFiable: dv.refrescoFiable === true ? true : dv.refrescoFiable === false ? false : undefined,
+      refrescoDetalle: dv.refrescoDetalle || null, tactil: dv.tactil === true, vias: Array.isArray(dv.vias) ? dv.vias.map(String) : [], agente: String(dv.agente || ""),
+    };
+  }
+  function avisoRes(txt, err) { const a = $("#avisoRes"); a.textContent = txt; a.classList.toggle("err", !!err); a.hidden = false; }
+  function abrePaquete() { $("#fPaquete").value = ""; $("#fPaquete").click(); }
+  $("#cargaPaquete").addEventListener("click", abrePaquete);
+  $("#cargaPaquete0").addEventListener("click", abrePaquete);
+  $("#fPaquete").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try {
+      if (f.size > LIM_PAQUETE) throw new Error("El archivo supera 50 MB.");
+      const j = JSON.parse(await f.text());
+      if (!j || j.app !== "mediaPriming" || !Array.isArray(j.sesiones)) throw new Error("No es un paquete completo de mediaPriming.");
+      let n = 0, rep = 0, mal = 0;
+      for (const x of j.sesiones) {
+        if (x && sesiones.some(s => s.id === x.id)) { rep++; continue; }
+        let s = null; try { s = sesionDesdePaquete(x); if (s) M.resume(s); } catch { s = null; }
+        if (!s) { mal++; continue; }
+        sesiones.push(s); n++;
+      }
+      if (n) { pintaResultados(); $("#selSesion").value = sesiones[sesiones.length - 1].id; window.Selectores && window.Selectores.refresca(); pintaSesion(); }
+      avisoRes(`Paquete cargado: ${n} sesión(es) añadida(s)${rep ? `, ${rep} ya presente(s)` : ""}${mal ? `, ${mal} no válida(s)` : ""}. Las sesiones importadas solo se muestran en esta pestaña; no se copian a la memoria local del navegador.`);
+    } catch (err) { avisoRes(`No se pudo cargar el paquete: ${err.message || err}`, true); }
+  });
 
   $("#dlEnsayos").addEventListener("click", () => { descarga("mediapriming-ensayos.csv", M.csvEnsayos(sesiones), "text/csv;charset=utf-8"); sinGuardar = false; });
   $("#dlPaquete").addEventListener("click", () => { descarga("mediapriming-paquete.json", M.paqueteJson(sesiones, { version_app: versionApp() }), "application/json"); sinGuardar = false; });
