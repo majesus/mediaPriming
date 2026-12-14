@@ -169,6 +169,17 @@ async function ciclo(nombre, opts, movil) {
   assert.match(await readFile(await d2.path(), "utf8"), /indice_principal_ms/);
   const [d3] = await Promise.all([page.waitForEvent("download"), page.click("#dlPaquete")]);
   const paq = JSON.parse(await readFile(await d3.path(), "utf8")); assert.equal(paq.esquema, 2); assert.equal(paq.sesiones[0].ensayos.length, 32); assert.equal(paq.sesiones[0].protocolo_sha256.length, 64); assert.ok(paq.sesiones[0].id.startsWith("S-"));
+  { // el paquete .json se puede volver a cargar en Resultados (con otro id, para que no se considere duplicado)
+    const copia = { ...paq, sesiones: paq.sesiones.map(x => ({ ...x, id: x.id + "-imp" })) };
+    await page.setInputFiles("#fPaquete", { name: "paquete.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(copia)) });
+    await page.waitForFunction(() => __mediaPriming.sesiones.length === 2);
+    assert.match(await page.locator("#avisoRes").textContent(), /1 sesión\(es\) añadida/);
+    assert.match(await page.locator("#resCuerpo").textContent(), /Estímulos de la sesión/);
+    await page.setInputFiles("#fPaquete", { name: "paquete.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(copia)) });
+    await page.waitForFunction(() => /ya presente/.test(document.querySelector("#avisoRes").textContent));
+    if (capt) await page.screenshot({ path: `${capt}/${nombre}-07-importada.png`, fullPage: true });
+    await page.evaluate(() => { __mediaPriming.sesiones.splice(1); });
+  }
   // copia local: tras recargar, la sesión se recupera desde IndexedDB
   await page.waitForTimeout(300); await page.reload(); await page.waitForFunction(() => window.__mediaPriming && __mediaPriming.sesiones.length === 1);
   assert.equal(await page.evaluate(() => __mediaPriming.sesiones[0].recuperada), true);
