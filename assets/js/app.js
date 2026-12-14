@@ -749,7 +749,7 @@
       const n = c.explicita.puntos;
       const orig = c.explicita.polaridadOriginal && c.explicita.pares.length === M.POLARIDAD_ORIGINAL.length;
       const items = c.explicita.pares.map(([pos, neg], i) => ({ pos, neg, inv: orig ? M.POLARIDAD_ORIGINAL[i] : (c.explicita.aleatorizarPolaridad && rng() < 0.5) }));
-      lienzo.innerHTML = `<form class="exp" novalidate><h2>Su valoración</h2><p class="hint">Indique en qué punto entre los dos adjetivos situaría ${esc(c.explicita.objeto)}.</p>
+      lienzo.innerHTML = `<form class="exp" novalidate><h2>Su valoración</h2><p class="hint">Indique en qué punto entre los dos adjetivos situaría ${esc(c.explicita.objeto)}.</p><p class="hint exp-aviso"><b>Atención:</b> los adjetivos cambian de lado de una escala a otra. Lea siempre los dos extremos antes de marcar: el número 1 corresponde al adjetivo de la izquierda y el ${n} al de la derecha.</p>
         ${items.map((it, i) => {
           const izq = it.inv ? it.pos : it.neg, der = it.inv ? it.neg : it.pos;
           return `<fieldset><legend>${String(i + 1).padStart(2, "0")} / ${items.length}<span class="sr">: ${esc(izq)} — ${esc(der)}</span></legend><div class="escala"><b>${esc(izq)}</b><div class="puntos" role="radiogroup" aria-label="${esc(izq)} a ${esc(der)}">${Array.from({ length: n }, (_, k) => `<label><input type="radio" name="p${i}" value="${k + 1}"><span>${k + 1}</span></label>`).join("")}</div><b>${esc(der)}</b></div></fieldset>`;
