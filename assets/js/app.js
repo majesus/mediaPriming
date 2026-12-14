@@ -885,7 +885,7 @@
     if (!c || c.origen === "propio" || !/^[A-Za-z0-9_-]+$/.test(p || "") || !/^[a-z]+$/.test(o || "")) return "";
     return M.PERSONAS[p] ? `assets/primes/${M.PERSONAS[p].dir}/${p}-${o}.jpg` : `assets/primes/${p}-${o}.svg`;
   }
-  const ROL = c => (c.principal ? "Categoría principal del índice" : c.orient ? "Línea base sin imagen (bloque de orientación)" : "Categoría de comparación");
+  const ROL = c => (c.principal ? "Categoría principal del índice" : c.orient ? "Línea base sin imagen (bloque de orientación)" : c.id === "desconocidos" ? "Comparación · sexo opuesto al del participante, el mismo que el de la pareja" : "Categoría de comparación");
   function estimulosSesion(s, filas) {
     const orden = M.ORIENTACIONES || [], resp = s.cfg.respuesta;
     const rtDe = ts => { const v = ts.filter(t => !M.clasificaEnsayo(t, resp)).map(t => t.rt); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
