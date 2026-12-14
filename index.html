@@ -86,35 +86,32 @@
     <section class="vista" id="v-tarea" aria-labelledby="h-tarea" hidden>
       <p class="eyebrow">02 / Tarea</p>
       <h1 id="h-tarea" tabindex="-1">Tarea</h1>
-      <p class="sub">El panel 01 es de la persona investigadora (código, comprobaciones y activación del modo participante) y el panel 02 es del participante (consentimiento e inicio). Si prueba usted mismo la tarea, use el panel 02 sin activar el modo participante. La tarea ocupa toda la pantalla; en el móvil se usa el teléfono en vertical y se responde con los dos botones inferiores.</p>
-      <p class="flujo-t" id="flujoT">Quién hace qué, en orden</p>
-      <ul class="flujo" aria-labelledby="flujoT">
-        <li><span class="rol">Investigador</span><span class="txt">Define el procedimiento en la pestaña Estudio o en Configuración y carga las imágenes.</span></li>
-        <li><span class="rol">Investigador</span><span class="txt">Escribe el código del participante y comprueba la lista previa del panel 01.</span></li>
-        <li><span class="rol">Investigador</span><span class="txt">Activa el «Modo participante», que oculta las demás pestañas hasta introducir una clave, y da el equipo al participante.</span></li>
-        <li><span class="rol p">Participante</span><span class="txt">Confirma su consentimiento en el panel 02, pulsa «Comenzar la tarea» y la realiza.</span></li>
-        <li><span class="rol">Investigador</span><span class="txt">Recupera el equipo con la clave, abre la pestaña Resultados y descarga los datos.</span></li>
-      </ul>
+      <p class="sub">La persona investigadora prepara la sesión en tres pasos y activa el modo participante. La persona participante solo verá la sección «Vista del participante». La tarea ocupa toda la pantalla; en el móvil se usa el teléfono en vertical y se responde con los dos botones inferiores.</p>
       <div class="layout">
         <div class="col-izq">
         <div class="panel" id="pnlInvestigador">
-          <div class="panelhead"><h2>01 / Investigador</h2></div>
-          <label for="pId" class="lab">Identificador del participante</label>
+          <div class="panelhead"><h2>Preparación (persona investigadora)</h2></div>
+          <p class="paso-n">Paso 1 · Código del participante</p>
+          <label for="pId" class="lab sr">Identificador del participante</label>
           <input id="pId" type="text" maxlength="40" autocomplete="off" spellcheck="false" inputmode="text">
           <p class="hint">No introduzca nombres ni datos personales: use un código.</p>
+          <p class="paso-n">Paso 2 · Lista previa</p>
           <div id="avisosCfg" class="avisos" role="status" aria-live="polite"></div>
           <p class="hint" id="ayudaIniciar"></p>
-          <div class="actions"><button id="btnParticipante" class="btn primary" type="button" title="Oculta Estudio, Resultados y Configuración hasta introducir una clave; después se da el equipo al participante">Modo participante</button><button id="btnProbar" class="btn" type="button">Probar la tarea yo mismo ↓</button></div>
+          <p class="paso-n">Paso 3 · Modo participante</p>
+          <p class="hint">Oculta las pestañas Estudio, Resultados y Configuración hasta que usted introduzca una clave. Después, dé el equipo a la persona participante. Al terminar, salga del modo con la clave y descargue los datos en Resultados.</p>
+          <div class="actions"><button id="btnParticipante" class="btn primary" type="button">Modo participante</button></div>
         </div>
         <div class="panel" id="pnlParticipante">
-          <div class="panelhead"><h2>02 / Participante</h2></div>
+          <div class="panelhead"><h2>Vista del participante</h2><span class="badge">También para probar usted</span></div>
+          <p class="hint">Esto es lo que verá la persona participante. Si quiere probar la tarea usted mismo, hágalo aquí sin activar el modo participante.</p>
           <label class="chk"><input type="checkbox" id="consent"><span id="txtConsent"></span></label>
           <div class="actions"><button id="btnIniciar" class="btn primary" type="button" disabled>Comenzar la tarea</button></div>
           <p class="hint" id="ayudaComenzar">Marque la confirmación de consentimiento para comenzar.</p>
         </div>
         </div>
         <div class="panel">
-          <div class="panelhead"><h2>03 / Qué ocurrirá</h2><span class="badge" id="badgeDur">—</span></div>
+          <div class="panelhead"><h2>Qué realizará el participante</h2><span class="badge" id="badgeDur">—</span></div>
           <ol class="fases" id="fases"></ol>
           <p class="hint" id="notaDispositivo"></p>
         </div>
@@ -335,15 +332,10 @@
   </div>
   <div class="ms-cuerpo alc-cuerpo">
     <div id="partActiva">
-      <p class="alc-intro">Este modo no transfiere ni envía nada: es un bloqueo de la pantalla de este equipo. Prepara el equipo para que lo use una persona participante: <b>oculta las pestañas Estudio, Resultados y Configuración</b> y la deja únicamente en la tarea, de modo que no vea la finalidad del estudio ni los resultados de nadie.</p>
-      <section class="alc-sec"><p class="alc-num">01 / Cuándo usarlo</p>
-        <p>Después de ajustar el procedimiento y cargar las imágenes, y justo antes de dar el equipo al participante. La persona participante da su consentimiento y realiza la tarea; al terminar solo ve un mensaje de agradecimiento y debe avisar a la persona investigadora.</p></section>
-      <section class="alc-sec"><p class="alc-num">02 / Cómo se sale</p>
-        <p>La persona investigadora pulsa «Salir del modo participante», en el pie de la página, e introduce la clave que defina aquí. Si la olvida, solo podrá salir recargando la página, lo que borra las sesiones de la pestaña que no se hayan descargado.</p></section>
-      <section class="alc-sec"><p class="alc-num">03 / Alcance de la protección</p>
-        <p>La clave evita accesos accidentales; no protege frente a quien conozca el navegador. Para una barrera real, supervise el equipo mientras lo usa la persona participante.</p></section>
+      <p class="alc-intro">Este modo no transfiere ni envía nada: es un bloqueo de la pantalla de este equipo. <b>Oculta las pestañas Estudio, Resultados y Configuración</b> para que la persona participante solo vea la tarea y no conozca la finalidad del estudio ni los resultados de nadie. Al terminar, solo verá un agradecimiento.</p>
       <label class="cfg-lab" for="partClave">Clave de salida (mínimo 4 caracteres)</label>
       <input id="partClave" class="cfg-inp" type="password" autocomplete="new-password" minlength="4" maxlength="64">
+      <p class="hint-d">Esta clave solo la usará usted para salir del modo y volver a ver las pestañas. Si la olvida, solo podrá salir recargando la página, y se perderán las sesiones que no haya descargado. La clave evita accesos accidentales; no protege frente a quien conozca el navegador, así que supervise el equipo mientras lo usa la persona participante.</p>
     </div>
     <div id="partSale" hidden>
       <p class="alc-intro">Introduzca la clave definida al activar el modo participante para volver a ver las pestañas Estudio, Resultados y Configuración.</p>

@@ -372,7 +372,6 @@
     $("#ayudaIniciar").innerHTML = `<b>${v.errores.length ? "Hay errores de configuración: corríjalos antes de activar el modo participante." : "Puede activar el modo participante. Esto es una adaptación no certificada."}</b><br>` + items.filter(([, t]) => !/^Consentimiento/.test(t)).map(([ok, t]) => `${ok ? "✓" : /^Estímulos|^Copia local/.test(t) ? "ℹ" : /^Protocolo|inestable/.test(t) ? "✗" : "○"} ${t}`).join("<br>");
     $("#ayudaComenzar").textContent = v.errores.length ? "La configuración tiene errores; avise a la persona investigadora." : $("#consent").checked ? "Puede comenzar la tarea." : "Marque la confirmación de consentimiento para comenzar.";
   }
-  $("#btnProbar").addEventListener("click", () => { const c = $("#consent"); c.scrollIntoView({ block: "center" }); c.focus(); });
   $("#consent").addEventListener("change", () => { consentMomento = $("#consent").checked ? new Date().toISOString() : null; actualizaBoton(); });
   $("#pId").value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
 
@@ -433,7 +432,7 @@
     $("#partOk").textContent = m === "activa" ? "Activar modo participante" : "Salir";
     $("#partCuenta").textContent = m === "activa" ? "Las sesiones de esta pestaña se conservan." : "Se conservan las sesiones de esta pestaña.";
     $("#partClave").value = ""; $("#partClaveSal").value = "";
-    dP.showModal(); ($(m === "activa" ? "#partClave" : "#partClaveSal")).focus();
+    dP.showModal(); $("#partTitulo").scrollIntoView(); ($(m === "activa" ? "#partClave" : "#partClaveSal")).focus({ preventScroll: true });
   }
   const errPart = t => { const e = $("#partError"); e.textContent = t; e.hidden = false; };
   const cierraPart = () => { dP.close(); const f = modoPart ? $("#btnSalirPart") : $("#btnParticipante"); if (f && f.offsetParent) f.focus(); };

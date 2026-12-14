@@ -175,7 +175,7 @@ async function ciclo(nombre, opts, movil) {
   { // modo participante: oculta vistas, fuerza Tarea y exige la clave para salir
     await page.click("#tabs a[data-vista=tarea]"); await page.waitForSelector("#v-tarea:not([hidden])");
     await page.click("#btnParticipante"); assert.equal(await page.locator("#mParticipante").evaluate(d => d.open), true);
-    assert.match(await page.locator("#mParticipante").textContent(), /Cuándo usarlo/);
+    assert.match(await page.locator("#mParticipante").textContent(), /Oculta las pestañas Estudio, Resultados y Configuración/);
     await page.fill("#partClave", "abc"); await page.click("#partOk");
     assert.equal(await page.locator("#partError").isVisible(), true, "clave corta rechazada");
     await page.fill("#partClave", "clave-1"); await page.click("#partOk");
