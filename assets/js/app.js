@@ -818,19 +818,19 @@
     if (!f.length) return `<p class="hint">Sin datos suficientes.</p>`;
     const all = f.flatMap(c => [c.trNeg - (c.seNeg || 0), c.trNeg + (c.seNeg || 0), c.trPos - (c.sePos || 0), c.trPos + (c.sePos || 0)]);
     const lo = Math.floor((Math.min(...all) - 40) / 50) * 50, hi = Math.ceil((Math.max(...all) + 40) / 50) * 50;
-    const W = w, L = w < 480 ? 104 : 158, Rr = 14, rh = 58, mx = w < 480 ? 13 : 19, H = 36 + f.length * rh + 40, x = v => L + (W - L - Rr) * ((v - lo) / (hi - lo));
+    const W = w, L = w < 480 ? 104 : 158, Rr = 14, rh = 58, mx = w < 480 ? 13 : 19, T0 = 12, yF = T0 + f.length * rh, H = yF + 62, x = v => L + (W - L - Rr) * ((v - lo) / (hi - lo));
     let g = "";
     const paso = (hi - lo) > 600 ? 200 : (hi - lo) > 300 ? 100 : 50;
-    for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${x(v)}" x2="${x(v)}" y1="26" y2="${H - 34}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${x(v)}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#3F4A5A">${v}</text>`;
+    for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${T0}" y2="${yF}" stroke="#1A1A1A" stroke-opacity=".12"/><text x="${x(v)}" y="${yF + 16}" text-anchor="middle" font-size="11" fill="#3F4A5A">${v}</text>`;
     f.forEach((c, i) => {
-      const y = 36 + i * rh + rh / 2, par = (a, b, col, se) => `<line x1="${x(a - se)}" x2="${x(a + se)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity=".55"/><line x1="${x(a - se)}" x2="${x(a - se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/><line x1="${x(a + se)}" x2="${x(a + se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/>`;
+      const y = T0 + i * rh + rh / 2, par = (a, b, col, se) => `<line x1="${x(a - se)}" x2="${x(a + se)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity=".55"/><line x1="${x(a - se)}" x2="${x(a - se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/><line x1="${x(a + se)}" x2="${x(a + se)}" y1="${y - 5}" y2="${y + 5}" stroke="${col}" stroke-opacity=".55"/>`;
       g += `${etiquetaSvg(c, 0, y, mx)}
         <line x1="${x(c.trNeg)}" x2="${x(c.trPos)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="5" stroke-opacity=".18"/>
         ${par(c.trNeg, 0, "#1A1A1A", c.seNeg || 0)}${par(c.trPos, 0, "#C8102E", c.sePos || 0)}
         <circle cx="${x(c.trNeg)}" cy="${y}" r="8" fill="#1A1A1A"/><circle cx="${x(c.trPos)}" cy="${y}" r="8" fill="#C8102E"/>
         <text x="${x(c.trNeg)}" y="${y - 14}" text-anchor="middle" font-size="11" font-weight="700">${fmt(c.trNeg)}</text><text x="${x(c.trPos)}" y="${y + 24}" text-anchor="middle" font-size="11" font-weight="700" fill="#8B0B1F">${fmt(c.trPos)}</text>`;
     });
-    g += `<circle cx="${L}" cy="12" r="6" fill="#1A1A1A"/><text x="${L + 12}" y="16" font-size="11.5">${w < 480 ? "Negativas" : "Palabras negativas"}</text><circle cx="${L + (w < 480 ? 96 : 150)}" cy="12" r="6" fill="#C8102E"/><text x="${L + (w < 480 ? 108 : 162)}" y="16" font-size="11.5">${w < 480 ? "Positivas" : "Palabras positivas"}</text><text x="${W - Rr}" y="${H - 2}" text-anchor="end" font-size="10.5" fill="#3F4A5A">ms · líneas = ± 1 error estándar</text>`;
+    g += `<circle cx="${L}" cy="${yF + 50}" r="6" fill="#1A1A1A"/><text x="${L + 12}" y="${yF + 54}" font-size="11.5">${w < 480 ? "Negativas" : "Palabras negativas"}</text><circle cx="${L + (w < 480 ? 96 : 150)}" cy="${yF + 50}" r="6" fill="#C8102E"/><text x="${L + (w < 480 ? 108 : 162)}" y="${yF + 54}" font-size="11.5">${w < 480 ? "Positivas" : "Palabras positivas"}</text><text x="${W - Rr}" y="${yF + 32}" text-anchor="end" font-size="10.5" fill="#3F4A5A">ms · líneas = ± 1 error estándar</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiempo de reacción medio por categoría de prime y valencia">${g}</svg>`;
   }
 
@@ -839,18 +839,18 @@
     const f = filas.filter(c => Number.isFinite(c.indice));
     if (!f.length) return `<p class="hint">Sin datos suficientes.</p>`;
     const m = Math.max(40, ...f.map(c => Math.abs(c.indice) + (c.ic95 || 0)));
-    const lim = Math.ceil(m * 1.15 / 20) * 20, W = w, L = w < 480 ? 104 : 158, Rr = w < 480 ? 62 : 70, mx = w < 480 ? 13 : 19, rh = 52, H = 20 + f.length * rh + 44, x = v => L + (W - L - Rr) * ((v + lim) / (2 * lim));
-    let g = `<line x1="${x(0)}" x2="${x(0)}" y1="10" y2="${H - 38}" stroke="#1A1A1A" stroke-width="2"/>`;
+    const lim = Math.ceil(m * 1.15 / 20) * 20, W = w, L = w < 480 ? 104 : 158, Rr = w < 480 ? 62 : 70, mx = w < 480 ? 13 : 19, rh = 58, T0 = 12, yF = T0 + f.length * rh, H = yF + 38, x = v => L + (W - L - Rr) * ((v + lim) / (2 * lim));
+    let g = `<line x1="${x(0)}" x2="${x(0)}" y1="${T0}" y2="${yF}" stroke="#1A1A1A" stroke-width="2"/>`;
     const paso = lim > 160 ? 100 : lim > 80 ? 50 : 20;
-    for (let v = -Math.floor(lim / paso) * paso; v <= lim; v += paso) if (v) g += `<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="${H - 38}" stroke="#1A1A1A" stroke-opacity=".1"/><text x="${x(v)}" y="${H - 22}" text-anchor="middle" font-size="11" fill="#3F4A5A">${signo(v)}</text>`;
+    for (let v = -Math.floor(lim / paso) * paso; v <= lim; v += paso) if (v) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${T0}" y2="${yF}" stroke="#1A1A1A" stroke-opacity=".1"/><text x="${x(v)}" y="${yF + 16}" text-anchor="middle" font-size="11" fill="#3F4A5A">${signo(v)}</text>`;
     f.forEach((c, i) => {
-      const y = 20 + i * rh + rh / 2, col = colorCat(c);
+      const y = T0 + i * rh + rh / 2, col = colorCat(c);
       const x0 = x(0), x1 = x(c.indice);
       g += `${etiquetaSvg(c, 0, y, mx)}<rect x="${Math.min(x0, x1)}" y="${y - 10}" width="${Math.abs(x1 - x0)}" height="20" fill="${col}"/>
         ${Number.isFinite(c.ic95) ? `<line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y}" y2="${y}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice - c.ic95)}" x2="${x(c.indice - c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/><line x1="${x(c.indice + c.ic95)}" x2="${x(c.indice + c.ic95)}" y1="${y - 6}" y2="${y + 6}" stroke="#1A1A1A" stroke-width="2"/>` : ""}
         <text x="${W - Rr + 8}" y="${y + 4}" font-size="12.5" font-weight="800">${signo(c.indice)} ms</text>`;
     });
-    g += `<text x="${x(-lim)}" y="${H - 4}" font-size="10.5" fill="#3F4A5A">← más negativa</text><text x="${W - Rr}" y="${H - 4}" text-anchor="end" font-size="10.5" fill="#3F4A5A">más positiva →</text>`;
+    g += `<text x="${x(-lim)}" y="${yF + 32}" font-size="10.5" fill="#3F4A5A">← más negativa</text><text x="${W - Rr}" y="${yF + 32}" text-anchor="end" font-size="10.5" fill="#3F4A5A">más positiva →</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Índice de actitud automática por categoría con intervalo de confianza del 95 %">${g}</svg>`;
   }
 
